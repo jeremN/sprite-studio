@@ -9,6 +9,14 @@ Ouvre **Rotation.html** pour comparer les deux personnages dans 32 directions. L
 3. Ajuste la profondeur et la hauteur de tête. Pour les cheveux ou le casque, tu peux choisir une couleur pour l’arrière de la tête. Vérifie en particulier les profils et les accessoires. Clique sur une case générée pour dessiner ou gommer des pixels. Les vues retouchées sont protégées quand tu bouges les curseurs.
 4. Choisis **Appliquer et animer en 3D** ou **Appliquer en 2D**. Enregistre le projet pour le reprendre plus tard.
 
+## Vérifier les parties cachées
+
+Dans **Squelette 3D**, choisis **Segmentation** dans le menu d’affichage. Sélectionne une partie et une direction. Les trois panneaux montrent le découpage de la pose neutre, les pixels visibles de la partie choisie et sa reconstruction. Décoche **Colorer les ajouts en rose** pour voir les couleurs estimées. Lance la lecture pour revenir à la comparaison animée.
+
+Le découpage combine les distances aux os, la profondeur observée dans chaque vue et les couleurs des pixels voisins. Pour compléter une zone masquée, le moteur cherche une surface de la même partie dans les autres vues, puis propage les couleurs voisines dans le volume. Une zone invisible partout reste incertaine. Les cheveux et les vêtements restent associés aux parties du corps. Vérifie en particulier les attaches des accessoires et les mains superposées au torse.
+
+**Parties visibles · PNG** exporte les pixels d’origine répartis entre les couches. **Parties reconstruites · PNG** ajoute les zones cachées, sans le surlignage rose. Ces couches peuvent se recouvrir. Les colonnes suivent l’ordre S, SE, E, NE, N, NO, O, SO. Les lignes correspondent au torse avec le bassin, à la tête, au bras droit, à la main droite, au bras gauche, à la main gauche, à la jambe droite, au pied droit, à la jambe gauche et au pied gauche. Une onzième ligne contient l’accessoire arrière lorsqu’il est détecté.
+
 ### Reporter des détails sur les diagonales
 
 Dans **Générer 8 vues · IA locale**, clique sur le dos (N) ou un profil (E ou O), dessine sur la vue et valide la retouche. La case **Projeter le dos et les profils retouchés sur les diagonales** reporte les couleurs visibles sur les deux diagonales voisines. Décoche-la pour comparer. Tu peux aussi partir de vues existantes avec **Conserver les vues existantes**. Une diagonale protégée reste telle quelle. Pour la recalculer, ouvre sa case et rétablis la proposition automatique.

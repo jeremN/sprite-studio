@@ -1,3 +1,5 @@
+import {estimate} from './front.js'
+import {segment} from './anatomy.js'
 import {makeSurface} from './pixel-surface.js'
 import {predict} from './pose-ai.js'
 import * as T from 'three'
@@ -212,11 +214,33 @@ function separateProp(obs,h,joints,cells){
  joints.push({name:'RearProp',label:'Accessoire arrière',parent:0,pos:V(side*limit*.63,joints[0].pos.y,-.11*h)})
 }
 
+// A wide face and a long accessory can bias the endpoints obtained
+// from limb masks. Anchor the collar and wrists before applying user pins.
+function alignEnds(views,joints,h,prior,blend){
+ if(!blend||views[0].height<9)return
+ let front
+ try{front=estimate(views[0])}catch{return}
+ const at=i=>joints[i].pos
+ const neck=(1-front.neck)*h
+ const adjust=clamp(neck-at(3).y,-.1*h,.1*h)
+ at(3).y+=adjust
+ at(2).y=Math.max(at(0).y+.09*h,at(3).y-.045*h)
+ at(1).y=at(0).y+(at(2).y-at(0).y)*.36
+ for(const i of [4,7]){
+  const shoulder=at(i),wrist=at(i+2)
+  shoulder.y=Math.min(shoulder.y,at(2).y)
+  const target=(1-(prior[2]+front.wrist)/2)*h
+  wrist.y=clamp(Math.max(wrist.y,target),at(0).y-.03*h,shoulder.y-.1*h)
+  at(i+1).y=.48*shoulder.y+.52*wrist.y
+ }
+}
+
 function assign(v,joints,h){
- if(v.prop)return 16
  let x=v.x+.5,y=v.y+.5,z=v.z+.5,side=x>0?1:0
  let a=4+3*side,b=10+3*side,at=i=>joints[i].pos
- if(y>=at(3).y)return 3
+ if(y>=at(3).y||y>at(3).y-.055*h&&z>.18*h)return 3
+ if(joints[16]&&y>h*.10&&y<at(3).y&&
+   (z<-.177*h||z<-.07*h&&v.prop||x*Math.sign(at(16).x)>.32*h&&z<.035*h))return 16
  const armDist=Math.abs(x-at(a).x)
  if(y<at(a).y+.04*h&&y>=at(a+2).y-.035*h&&armDist<.115*h&&
     Math.abs(x)>.65*Math.abs(at(a).x)&&Math.abs(z-at(a).z)<.16*h){
@@ -231,6 +255,7 @@ function materialize(vol,joints,obs,h){
  const {cells,id}=vol,positions=[],colors=[],indices=[],weights=[],triangles=[]
  const scale=1.6/h,faces=[]
  for(const v of cells.values())v.bone=assign(v,joints,h)
+ const atlas=segment(vol,joints,obs,h)
  const linear=Array.from({length:256},(_,i)=>new T.Color().setRGB(i/255,0,0,T.SRGBColorSpace).r)
  // Faces in the same limb share skin weights at every coincident vertex.
  // Only boundaries between separate limbs retain their closing surfaces.
@@ -273,14 +298,15 @@ function materialize(vol,joints,obs,h){
   return [a,b,t]
  }
  let ymin=h,ymax=0
- for(const {x,y,z,bone} of cells.values()){
+ for(const {x,y,z,bone,part,ink} of cells.values()){
   // Estimate the local surface normal over several voxels. All faces of
   // a stepped diagonal sample a common reference instead of alternating stripes.
   let nx=0,nz=0,estimated=false
   ymin=Math.min(y,ymin);ymax=Math.max(y+1,ymax)
   for(let axis=0;axis<3;axis++)for(let sign of [-1,1]){
    let p=[x,y,z];p[axis]+=sign
-   if(group(cells.get(id(...p))?.bone)===group(bone))continue
+   const neighbor=cells.get(id(...p))
+   if(group(neighbor?.bone)===group(bone))continue
    p[axis]=[x,y,z][axis]+(sign>0?1:0)
    if(!estimated){
     estimated=true
@@ -291,19 +317,25 @@ function materialize(vol,joints,obs,h){
     nx/=length;nz/=length
    }
    let best=-Infinity,o=null,colorIndex
-   for(let view of obs){
+   for(let camera=0;camera<obs.length;camera++){
+    const view=obs[camera]
     let u=(x+.5)*view.c+(z+.5)*view.s
     let j=view.pixel(u,y+.5);if(j<0)continue
+    const visible=atlas.list[atlas.images[camera].owner[j/4]]
+    if(visible?.part!==part)continue
     let score=.28*sign*(axis===0?-view.s:axis===2?view.c:0)+.8*(nz*view.c-nx*view.s)+.65*((z+.5)*view.c-(x+.5)*view.s)/h
     if(score>best){best=score;colorIndex=j;o=view}
    }
-   if(!o)continue
-   faces.push([x+.5,y+.5,z+.5])
+   // Faces exposed when an adjacent limb moves need their own paint.
+   const fill=neighbor&&ink!==undefined?ink:undefined
+   const rgb=fill??(o?new Uint32Array(o.data.buffer,o.data.byteOffset+colorIndex,1)[0]:ink)
+   if(rgb===undefined)continue
+   faces.push([x+.5,y+.5,z+.5,part])
    let start=positions.length/3
    for(let i=0;i<4;i++){
     let q=p.slice();q[(axis+1)%3]+=i===1||i===2?1:0;q[(axis+2)%3]+=i>1?1:0
     positions.push(...q.map(v=>v*scale))
-    colors.push(linear[o.data[colorIndex]],linear[o.data[colorIndex+1]],linear[o.data[colorIndex+2]])
+    colors.push(linear[rgb&255],linear[(rgb>>>8)&255],linear[(rgb>>>16)&255])
     const [a,b,t]=skin(q,bone)
     indices.push(a,b,0,0);weights.push(1-t,t,0,0)
    }
@@ -331,7 +363,7 @@ function materialize(vol,joints,obs,h){
  const color=geo.getAttribute('color'),base=color.array.slice()
  // Visibility maps prevent the foreground arm from being stamped onto the
  // torso when it swings away. Cache the eight source samples for each face.
- const samples=obs.map(o=>{
+ const samples=obs.map((o,camera)=>{
   const depths=new Float32Array(h*h*2).fill(-Infinity)
   function ray(x,y,z){return Math.floor(y)*2*h+h+Math.floor(x*o.c+z*o.s)}
   for(const [x,y,z] of faces){
@@ -339,7 +371,7 @@ function materialize(vol,joints,obs,h){
    depths[key]=Math.max(depths[key],z*o.c-x*o.s)
   }
   const lookup=new Int32Array(faces.length).fill(-1)
-  faces.forEach(([x,y,z],i)=>{
+  faces.forEach(([x,y,z,part],i)=>{
    const u=x*o.c+z*o.s,behind=depths[ray(x,y,z)]-(z*o.c-x*o.s)
    if(behind>Math.max(1.5,h*.075))return
    let j=o.pixel(u,y)
@@ -349,7 +381,7 @@ function materialize(vol,joints,obs,h){
      if(j<0)j=o.pixel(u+r,y)
     }
    }
-   lookup[i]=j
+   if(j>=0&&atlas.list[atlas.images[camera].owner[j/4]]?.part===part)lookup[i]=j
   })
   return lookup
  })
@@ -394,7 +426,7 @@ function materialize(vol,joints,obs,h){
   mark(sign<0?4:7,'x',sign,joints[2].pos.y-.04*h)
   mark(sign<0?12:15,'z',1,.04*h)
  }
- return {mesh,bones,markers,project,surface:makeSurface(cells,obs,h,scale,skin),rest:bones.map(b=>b.position.clone()),joints,scale,count:cells.size,ymin,ymax}
+ return {mesh,bones,markers,project,surface:makeSurface(cells,obs,h,scale,skin,atlas),rest:bones.map(b=>b.position.clone()),joints,scale,count:cells.size,ymin,ymax}
 }
 
 export function reconstruct(views,rigs,pins={},blend=.56){
@@ -402,6 +434,7 @@ export function reconstruct(views,rigs,pins={},blend=.56){
  const obs=observations(views,rigs,h)
  const prior=predict(obs,h),joints=infer(obs,h,prior,blend),vol=volume(obs,h)
  separateProp(obs,h,joints,vol.cells)
+ alignEnds(views,joints,h,prior,blend)
  // Offsets are percentages of standing height in model space.
  // Rebuild skin assignments at the new rest position, not just the overlay.
  function withPins(pins){

@@ -1,3 +1,4 @@
+import {layers,parts,swatches} from './anatomy.js'
 import playground from './playground.html'
 import {renderPixels,renderRing} from './pixel-surface.js'
 import * as T from 'three'
@@ -145,11 +146,68 @@ click('motionSheet3',()=>{
   status('32 directions × 8 poses · '+size+' px par case.')
  }finally{dirty=true}
 })
+function atlasRows(d){
+ const surface=model.surface(d)
+ return surface.layers??=layers(surface)
+}
+const partCount=()=>model.bones.length===17?11:10
+function exportLayers(complete){
+ const n=state.n,cv=document.createElement('canvas'),g=cv.getContext('2d')
+ cv.width=n*8;cv.height=n*partCount()
+ for(let d=0;d<8;d++){
+  const rows=atlasRows(d)
+  for(let i=0;i<partCount();i++){
+   const pixels=complete?rows[i].full:rows[i].visible
+   g.putImageData(new ImageData(new Uint8ClampedArray(pixels.buffer),n,n),d*n,i*n)
+  }
+ }
+ const name=state.title+(complete?'-parties-completes.png':'-parties-visibles.png')
+ cv.toBlob(blob=>state.download(blob,name))
+ status('8 vues · '+partCount()+' parties · '+n+' px par case.')
+}
+click('layers3',()=>exportLayers(true));click('visible3',()=>exportLayers(false))
+el('part3').onchange=el('highlight3').onchange=()=>dirty=true
+function inspectParts(cv,g,w,h,n){
+ cv.points=[]
+ const rows=atlasRows(near),i=el('part3').selectedIndex
+ const {visible,full}=rows[i],map=new Uint32Array(n*n),result=full.slice()
+ const scratch=document.createElement('canvas')
+ scratch.width=scratch.height=n
+ const ctx=scratch.getContext('2d')
+ let seen=0,added=0
+ for(let r=0;r<partCount();r++){
+  ctx.fillStyle=swatches[r];ctx.fillRect(0,0,1,1)
+  const color=new Uint32Array(ctx.getImageData(0,0,1,1).data.buffer)[0]
+  rows[r].visible.forEach((v,k)=>{if(v)map[k]=color})
+ }
+ for(let k=0;k<full.length;k++){
+  if(visible[k])seen++
+  else if(full[k]){
+   added++
+   if(el('highlight3').checked)result[k]=0xffb16aff
+  }
+ }
+ const size=Math.floor(Math.min(w/3-6,h-155)),y=Math.round((h-size)/2)
+ g.imageSmoothingEnabled=false;g.textAlign='center'
+ g.fillStyle='#efeaff';g.font='600 15px system-ui'
+ g.fillText(parts[i]+' · '+state.short[near],w/2,y-14)
+ ;[map,visible,result].forEach((data,col)=>{
+  ctx.putImageData(new ImageData(new Uint8ClampedArray(data.buffer),n,n),0,0)
+  const x=Math.round(w*(col+.5)/3)
+  g.fillStyle='#171825';g.fillRect(x-size/2,y,size,size)
+  g.drawImage(scratch,Math.round(x-size/2),y,size,size)
+  g.font='600 12px system-ui';g.fillStyle='#d5cfe9'
+  g.fillText(['Découpage','Visible','Reconstitué'][col],x,y+size+23)
+ })
+ el('partInfo').textContent=seen+' px visibles · '+added+' px ajoutés'
+ cv.points=[]
+}
 function drawPair(angle,mode){
  const split=mode===4
  const cv=el('duo3'),w=cv.width=view.clientWidth,h=cv.height=view.clientHeight
  const g=cv.getContext('2d'),n=state.n,pad=Math.ceil(n/4)
  const scratch=document.createElement('canvas')
+ if(mode===6){inspectParts(cv,g,w,h,n);return}
  if(mode===5){
   const size=Math.floor(Math.min(w/4,(h-100)/2))
   g.imageSmoothingEnabled=false;g.fillStyle='#cec8ef';g.font='12px system-ui';g.textAlign='center'
@@ -224,6 +282,7 @@ function draw(){
  const phase=smooth&&running&&!neutral?Math.min(.999,Math.max(0,(performance.now()-last)*fps()/1000)):0
  pose(model,neutral?-1:motion,step+phase,amp(),keys)
  const mode=el('display3').selectedIndex
+ el('partsPanel').hidden=mode!==6
  model.mesh.visible=mode!==2;helpers.visible=mode!==1
  if(helpers.visible){
   dots.forEach((v,i)=>{
@@ -457,6 +516,7 @@ function open(input){
  el('score3').textContent='Recouvrement moyen des silhouettes en pose neutre : '+Math.round(model.scores.reduce((a,b)=>a+b)/8)+' %.'
  el('pixels3').textContent='Pixel art · '+state.n+' × '+state.n+' px';el('speed3').value=fps();el('action3').selectedIndex=motion
  el('joint3').replaceChildren(...model.joints.map(j=>new Option(j.label)))
+ el('part3').replaceChildren(...parts.slice(0,partCount()).map(name=>new Option(name)))
  el('display3').selectedIndex=0
  status('Estimation à partir des 8 silhouettes. Les zones cachées sont approximatives.')
  changeMode(false);panel.showModal();panel.querySelector("aside").scrollTop=0;resize();face(1,.12);update();tick(performance.now(),++epoch)
@@ -465,14 +525,22 @@ for(let i=0;i<8;i++){
  let b=document.createElement('button');b.textContent=['S','SE','E','NE','N','NO','O','SO'][i];b.id='side'+i
  b.onclick=()=>{turning=false;face(i,0);update()};el('views3').append(b)
  let f=document.createElement('button');f.id='step'+i;f.textContent=i+1
- f.onclick=()=>{changeMode(false);running=neutral=false;step=i;update()};el('frames3').append(f)
+ f.onclick=()=>{showMotion();running=neutral=false;step=i;update()};el('frames3').append(f)
 }
 el('action3').replaceChildren(...clips.map(c=>new Option(c)))
 el('speed3').innerHTML=el('fps').innerHTML
-el('action3').onchange=()=>{changeMode(false);state.settings.last3=motion=el('action3').selectedIndex;step=0;neutral=false;running=true;update()}
+el('action3').onchange=()=>{showMotion();state.settings.last3=motion=el('action3').selectedIndex;step=0;neutral=false;running=true;update()}
 el('speed3').onchange=()=>{el('fps').value=el('speed3').value;state.settings.fps=+el('speed3').value}
 el('joint3').onchange=()=>{selected=el('joint3').selectedIndex;running=false;update()}
-el('texture3').onchange=el('display3').onchange=()=>dirty=true
+el('texture3').onchange=()=>dirty=true
+el('display3').onchange=()=>{
+ if(el('display3').selectedIndex===6){running=false;turning=false;editing=false;changeMode(false);update()}
+ dirty=true
+}
+function showMotion(){
+ if(el('display3').selectedIndex===6)el('display3').selectedIndex=4
+ changeMode(false)
+}
 function changeMode(value){
  editing=value
  el('edit3').selectedIndex=editing?1:0
@@ -542,9 +610,9 @@ view.addEventListener('pointerup',e=>{
   if(dist<best){selected=i;best=dist;running=false;update()}
  })
 })
-click('rest3',()=>{changeMode(false);neutral=!neutral;running=false;update()})
+click('rest3',()=>{showMotion();neutral=!neutral;running=false;update()})
 click('turn3',()=>{turning=!turning;update()})
-click('run3',()=>{changeMode(false);running=neutral||!running;neutral=false;update()})
+click('run3',()=>{showMotion();running=neutral||!running;neutral=false;update()})
 click('reset3',()=>{running=false;if(editing){delete pins[selected];rebuild()}else{delete keys[activeKey()];update()}})
 click('center3',()=>{turning=false;face(.58,.14);update()})
 click('glb3',glb);click('json3',exportPose)

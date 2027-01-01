@@ -27,6 +27,22 @@ with sync_playwright() as pw:
             page.click('#localAI')
             page.click('#goLocal')
         page.wait_for_selector('#volume[open]')
+        page.select_option('#display3',index=6)
+        page.wait_for_selector('#partsPanel:visible')
+        page.select_option('#part3',index=0)
+        page.check('#highlight3')
+        page.click('#side2')
+        page.wait_for_function("document.getElementById('side2').classList.contains('active')")
+        page.screenshot(path=out/(name+'Parts.png'))
+        for button,tag in [('visible3','Visible'),('layers3','Full')]:
+            with page.expect_download() as dl:
+                page.click('#'+button)
+            dl.value.save_as(str(out/(name+tag+'.png')))
+        page.select_option('#part3',index=1)
+        page.uncheck('#highlight3')
+        page.click('#run3')
+        page.wait_for_selector('#partsPanel',state='hidden')
+        assert page.locator('#display3').evaluate('el => el.selectedIndex')==4
         page.select_option('#display3',index=5)
         page.click('#step2')
         page.wait_for_timeout(500)
@@ -81,11 +97,10 @@ with sync_playwright() as pw:
             with page.expect_download() as dl:
                 page.click('#'+button)
             dl.value.save_as(str(out/(name+suffix)))
-        if '--front' in sys.argv:
-            assert page.locator('#joint3 option').count()==(17 if name=='Nox' else 16)
-            for button,suffix in [('project3','.sprite.json'),('glb3','.glb'),('json3','.json')]:
-                with page.expect_download() as dl:
-                    page.click('#'+button)
-                dl.value.save_as(str(out/(name+suffix)))
+        assert page.locator('#joint3 option').count()==(17 if name=='Nox' else 16)
+        for button,suffix in [('project3','.sprite.json'),('glb3','.glb'),('json3','.json')]:
+            with page.expect_download() as dl:
+                page.click('#'+button)
+            dl.value.save_as(str(out/(name+suffix)))
         page.click('#close3')
     assert not errors,errors

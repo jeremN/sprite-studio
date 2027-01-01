@@ -28,3 +28,4 @@ for folder in sys.argv[1:]:
                 _,count=label(mask,np.ones((3,3)))
                 fragments+=int(count>1)
         print(name,'95th / max angular pixel change (%)',np.round(np.percentile(angles,[95,100])*100,2), 'mean',round(100*np.mean(angles),2),'multi-component frames',fragments,'isolated color changes',flashes)
+        assert fragments == 0, (name, fragments)

@@ -1,3 +1,4 @@
+import {partOf} from './anatomy.js'
 import * as T from 'three'
 
 // A single pixel or adjacent pair with no other neighbor in eight
@@ -21,7 +22,7 @@ function speck(alpha,w,k){
 
 // Label eight-connected islands, including diagonal joins on pixel outlines.
 // Only repair one-pixel seams on drawings that originally had no islands.
-function islands(pixels,w,repair=false){
+function islands(pixels,w,repair=false,seams=[]){
  const ids=new Uint32Array(pixels.length),stack=[]
  let count=0
  for(let k=0;k<pixels.length;k++){
@@ -59,35 +60,48 @@ function islands(pixels,w,repair=false){
    if(--count===1)return true
   }
  }
- return false
+ // At full stride, the hip can uncover several pixels of an attachment.
+ // Bridge only neighboring source texels from still disconnected pieces.
+ const links=new Map()
+ for(const [i,j,d] of seams){
+  if(!ids[i]||!ids[j]||root(ids[i])===root(ids[j]))continue
+  const a=root(ids[i]),b=root(ids[j])
+  const key=Math.min(a,b)*parent.length+Math.max(a,b)
+  if(!links.has(key))links.set(key,[])
+  links.get(key).push([i,j,d])
+ }
+ // Keep one compact contact per pair. A second distant join would
+ // outline a transparent hole when a hand moves past the hip.
+ for(const group of links.values()){
+  const [a,b]=group.sort((x,y)=>x[2]-y[2])[0]
+  const cx=a%w+b%w,cy=Math.floor(a/w)+Math.floor(b/w)
+  for(const [i,j,d] of group){
+   if(Math.hypot(i%w+j%w-cx,Math.floor(i/w)+Math.floor(j/w)-cy)>4)continue
+   const dx=j%w-i%w,dy=Math.floor(j/w)-Math.floor(i/w)
+   for(let t=1;t<d;t++){
+    const k=i+Math.round(dx*t/d)+w*Math.round(dy*t/d)
+    if(!pixels[k])pixels[k]=pixels[t*2<d?i:j]
+   }
+  }
+ }
+ return links.size>0
 }
 
 // Backproject the reference pixels onto the first visible cells of the
 // reconstructed surface. A surfel stores a 3D bind position and its skin.
-export function makeSurface(cells,observations,height,scale,skin){
+export function makeSurface(cells,observations,height,scale,skin,atlas){
  const cache=[],maps=[]
- // The wrist, elbow and shoulder may share texture. Never copy a hand
- // onto the trunk, or a rear attachment onto an arm.
- const region=bone=>bone<3?0:bone===3?1:2+Math.floor((bone-4)/3)
  function visibility(index){
   if(maps[index])return maps[index]
-  const o=observations[index],n=Math.sqrt(o.data.length/4)
-  const rays=Array(n*n).fill(null)
-  for(const v of cells.values()){
-   const u=(v.x+.5)*o.c+(v.z+.5)*o.s
-   const depth=(v.z+.5)*o.c-(v.x+.5)*o.s
-   const x=Math.floor(o.center+u*o.factor),y=Math.floor(o.bottom-(v.y+.5)*o.factor)
-   if(x<0||x>=n||y<0||y>=n)continue
-   const k=y*n+x
-   if(!rays[k]||rays[k].depth<depth)rays[k]={depth,bone:v.bone}
-  }
-  return maps[index]={rays,colors:new Uint32Array(o.data.buffer,o.data.byteOffset,n*n)}
+  const {owner,depth,colors}=atlas.images[index]
+  const rays=Array.from(owner,(id,k)=>id<0?null:{depth:depth[k],bone:atlas.list[id].bone})
+  return maps[index]={rays,colors}
  }
  // Find an observation where the hidden surface is actually exposed.
  // Prefer nearby cameras, then the least depth discrepancy in voxel units.
  function recover(p,bone,index,n){
   let best=Infinity,ink
-  const group=region(bone)
+  const group=partOf[bone]
   for(let offset of [1,-1,2,-2,3,-3,4,0]){
    const j=(index+offset+8)%8,o=observations[j]
    const {rays,colors}=visibility(j)
@@ -98,12 +112,12 @@ export function makeSurface(cells,observations,height,scale,skin){
    for(let dx=-2;dx<=2;dx++){
     if(x+dx<0||x+dx>=n)continue
     const k=y*n+x+dx,r=rays[k]
-    if(!r||region(r.bone)!==group||o.data[k*4+3]<120)continue
+    if(!r||partOf[r.bone]!==group||o.data[k*4+3]<120)continue
     const score=Math.abs(r.depth-depth)+Math.abs(offset)*.45+Math.abs(dx)*1.6
     if(score<best){best=score;ink=colors[k]}
    }
   }
-  return ink
+  return best<=Math.max(3,height*.14)?ink:undefined
  }
  return function surface(index){
   if(cache[index])return cache[index]
@@ -128,7 +142,7 @@ export function makeSurface(cells,observations,height,scale,skin){
    const u=(x+.5-o.center)/o.factor,v=(o.bottom-y-.5)/o.factor
    const p=new T.Vector3(o.c*u-o.s*depth,v,o.s*u+o.c*depth).multiplyScalar(scale)
    const [a,b,t]=skin([p.x/scale,v,p.z/scale],bone)
-   cloud.push({p,a,b,t,color:k*4})
+   cloud.push({p,a,b,t,color:k*4,part:partOf[bone]})
   }
   // Keep the closest layer behind the visible limb for disocclusion.
   const hidden=new Map()
@@ -137,14 +151,14 @@ export function makeSurface(cells,observations,height,scale,skin){
    const x=Math.floor(o.center+u*o.factor),y=Math.floor(o.bottom-(v.y+.5)*o.factor)
    const k=y*n+x
    if(x<0||x>=n||y<0||y>=n||!rays[k]||o.data[k*4+3]<120)continue
-   const id=k*32+v.bone
-   if(region(v.bone)===region(rays[k].bone)||z<=(hidden.get(id)?.depth??-Infinity))continue
+   const id=k*16+v.part
+   if(v.part===partOf[rays[k].bone]||z<=(hidden.get(id)?.depth??-Infinity))continue
    const p=new T.Vector3(v.x+.5,v.y+.5,v.z+.5)
    const [a,b,t]=skin(p.toArray(),v.bone)
-   hidden.set(id,{p:p.multiplyScalar(scale),a,b,t,color:k*4,depth:z,bone:v.bone,hidden:true})
+   hidden.set(id,{p:p.multiplyScalar(scale),a,b,t,color:k*4,depth:z,bone:v.bone,part:v.part,fallback:v.ink,hidden:true})
   }
   for(const layer of hidden.values()){
-   const ink=recover(layer.p.clone().divideScalar(scale),layer.bone,index,n)
+   const ink=recover(layer.p.clone().divideScalar(scale),layer.bone,index,n)??layer.fallback
    if(ink!==undefined){layer.ink=ink;cloud.push(layer)}
   }
   const mask=new Uint8Array(n*n)
@@ -265,11 +279,14 @@ function raw(model,index,pad,neutral,angle){
  // a seam if both samples were opaque and the 3D deformation kept them
  // within two screen pixels. Leave real gaps and separate objects alone.
  const ink=new Uint32Array(o.data.buffer,o.data.byteOffset,n*n)
+ const seams=[]
  function join(i,j){
   const first=locations[i],last=locations[j]
   if(first<0||last<0)return
   const dx=last%w-first%w,dy=Math.floor(last/w)-Math.floor(first/w)
-  if(Math.max(Math.abs(dx),Math.abs(dy))!==2)return
+  const d=Math.max(Math.abs(dx),Math.abs(dy))
+  if(d>=2&&d<=Math.ceil(n*.13))seams.push([first,last,d])
+  if(d!==2)return
   const mid=first+Math.round(dx/2)+w*Math.round(dy/2)
   if(!pixels[mid])pixels[mid]=ink[i]|0xff000000
  }
@@ -288,6 +305,6 @@ function raw(model,index,pad,neutral,angle){
   if(!before[k]&&l&&r&&up&&down)pixels[k]=l===r||l===up||l===down?l:up
   if(!keepTiny&&before[k]&&!(l&&r)&&!(up&&down)&&speck(before,w,k))pixels[k]=0
  }
- if(repair)islands(pixels,w,true)
+ if(repair)islands(pixels,w,true,seams)
  return new ImageData(data,w,w)
 }

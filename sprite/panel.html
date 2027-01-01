@@ -37,13 +37,17 @@
 <div class=layout>
 <div class=main3>
 <div id=viewport><canvas id=view3></canvas><canvas id=duo3 hidden></canvas>
-<div class=toolbar><select id=display3 aria-label="Affichage"><option>Volume + os</option><option>Volume</option><option>Os seuls</option><option>Pixels + repères</option><option>Original + animé</option><option>8 directions</option></select><button id=rest3>Pose neutre</button><button id=compare3>Comparer</button><button id=turn3>Rotation</button><div class=grow></div><button id=center3>Recentrer</button></div>
+<div class=toolbar><select id=display3 aria-label="Affichage"><option>Volume + os</option><option>Volume</option><option>Os seuls</option><option>Pixels + repères</option><option>Original + animé</option><option>8 directions</option><option>Segmentation</option></select><button id=rest3>Pose neutre</button><button id=compare3>Comparer</button><button id=turn3>Rotation</button><div class=grow></div><button id=center3>Recentrer</button></div>
 <div id=source3><canvas id=ref3></canvas><small id=label3></small></div>
 <div id=pair3 hidden><div><canvas id=original3></canvas>Source</div><div><canvas id=animated3></canvas>Animation</div><small id=compareLabel></small></div>
 <span id=quality class=badge></span></div>
 <div class=timeline><div class=row><button class=accent id=run3>Pause</button><button id=smooth3 title="Interpoler les poses entre les images">Fluide</button><select id=action3 aria-label="Mouvement"></select><div class=grow></div><button id=new3 title="Créer un mouvement">＋ Créer</button><button id=readMotion title="Importer un mouvement">Importer</button><input id=motionFile type=file accept=".json" hidden><select id=speed3 aria-label="Cadence"></select></div><div id=createMotion class=row hidden><input id=newName maxlength=30 placeholder="Nom du mouvement"><button id=makeMotion>Créer une boucle</button></div><div id=frames3></div></div>
 </div>
 <aside><h2>Vues de référence</h2><div id=views3></div><p id=score3></p><label><input id=poseAI type=checkbox checked> Estimation anatomique par IA</label><label><input id=texture3 type=checkbox checked> Projeter les couleurs de chaque vue</label><small>Pour l’aperçu et les PNG. Décoche pour voir les couleurs fixes du GLB.</small><hr>
+<div id=partsPanel hidden><h2>Segmentation</h2>
+<select id=part3 class=wide aria-label="Partie du personnage"></select>
+<label><input id=highlight3 type=checkbox checked> Colorer les ajouts en rose</label>
+<p id=partInfo></p><small>La carte montre la pose neutre. Tourne la scène pour choisir une vue. Les pixels cachés sont estimés.</small><hr></div>
 <select id=edit3 class=wide aria-label="Mode de correction"><option>Pose de l’image</option><option>Position des articulations</option></select>
 <select id=joint3 class=wide aria-label="Os"></select>
 <label><span id=axisX>Flexion X</span> <output id=xVal></output></label><input id=x3 type=range min=-120 max=120>
@@ -57,7 +61,9 @@
 <button class=download id=playGame>Démo jouable · HTML</button><button class="download accent" id=glb3>Modèle animé · GLB</button>
 <button class=download id=faithful3>Animation · palette d’origine</button><button class=download id=pixels3>Pixel art · 8 × 8</button>
 <button class=download id=sprites3>Animation 8 × 8 · PNG</button>
-<button class=download id=motionSheet3>Animation · 32 directions</button><button class=download id=spinSheet3>Rotation · 32 angles PNG</button><button class=download id=turnSheet3>24 vues neutres · PNG</button>
+<button class=download id=motionSheet3>Animation · 32 directions</button><button class=download id=layers3>Parties reconstruites · PNG</button>
+<button class=download id=visible3>Parties visibles · PNG</button>
+<button class=download id=spinSheet3>Rotation · 32 angles PNG</button><button class=download id=turnSheet3>24 vues neutres · PNG</button>
 <button class=download id=shareMotion hidden>Enregistrer le mouvement</button><button class=download id=deleteMotion hidden>Supprimer le mouvement</button>
 <button class=download id=json3>Squelette · JSON</button>
 <p id=change3 role=status></p>
