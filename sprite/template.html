@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sprite Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111119;color:#eeeff9;font:14px system-ui,sans-serif;--line:1px solid #30303e;--accent:#b9a2ff;--muted:#a6a6bb}header,.row,.toolbar,.foot,button,.brand{display:flex;align-items:center;gap:10px}header{height:68px;padding:0 24px;border-bottom:var(--line);background:#191921}.brand{font-size:20px;font-weight:720;letter-spacing:-.7px}.brand b{color:var(--accent)}.grow{flex:1}
+button,select,input{font:inherit;color:inherit;padding:9px 12px;border:var(--line);background:#252531;border-radius:8px;cursor:pointer;min-width:0}button{justify-content:center;font-weight:550;transition:background .15s}button:hover:not(:disabled){background:#343444;border-color:#65617c}button:disabled{opacity:.42;cursor:default}button.active{background:#39304f;border-color:#af8cff;color:#d4beff}button.accent{background:var(--accent);border:0;color:#181527}button.accent:hover:not(:disabled){background:#d2c2ff}svg{width:18px;height:18px;flex-shrink:0}main{display:grid;grid-template-columns:260px minmax(0,1fr) 294px;height:calc(100dvh - 100px);min-height:630px}aside{background:#191921;padding:20px 17px;overflow:auto;scrollbar-width:thin}aside:first-child{border-right:var(--line)}aside:last-child{border-left:var(--line)}h2{font-size:15px;margin:0 0 15px;font-weight:650}p,small,label,.foot,summary{font-size:12px;color:var(--muted);line-height:1.55}p{margin:8px 0}label{display:block;margin:14px 0 5px}input[type=range]{width:100%;margin:0;padding:0;accent-color:var(--accent)}output{float:right;color:#cdbbff;font-variant-numeric:tabular-nums}hr{border:0;border-top:var(--line);margin:19px -17px}canvas{image-rendering:pixelated;display:block;max-width:100%}.wide{width:100%;margin-top:9px}.dark,select{background:#111119}summary{cursor:pointer;color:#c4b8ee;padding:8px 0}#sourceBox{background:#22222f;border-radius:10px;padding:9px;border:var(--line)}#sourceBox canvas{width:65px;background:#17171e;border-radius:6px}#sourceBox div{overflow:hidden}#sourceBox strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dirs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.dirs button,#strip button{padding:4px;flex-direction:column;gap:1px;position:relative;font-size:11px;color:#bcbcd0}.dirs canvas{width:100%;max-height:64px;object-fit:contain}.dirs #spin{font-size:21px;color:#c7afff}.dirs button.active,#strip button.active{color:#e0d7ff;box-shadow:inset 0 0 0 1px #b196ff}section{display:flex;flex-direction:column;min-width:0;overflow:hidden}#stage{position:relative;flex:1;overflow:hidden;background:radial-gradient(ellipse,#383449 0%,#242332 68%,#1e1e2a)}#stage:before{content:'';position:absolute;inset:0;background-image:radial-gradient(#aaa7c933 .9px,transparent 1px);background-size:18px 18px;pointer-events:none}#stage.clear:before{display:none}#stage.light{background:#b3cbc7}#stage.light:before{opacity:.4}.toolbar{position:absolute;left:16px;right:16px;top:15px;z-index:1}.toolbar button,.toolbar select,.badge{background:#181822eb;border:var(--line);font-size:12px;padding:8px 11px;border-radius:7px}.badge{color:#ccc8e5}.toolbar button.active{color:#d9c4ff;background:#40365a}#screen{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);height:auto;max-width:none}#floor{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 7px 0 #18172180,inset 0 0 0 5px #bba8ff11;border:1px solid #b6a7ef45;background:radial-gradient(#14132190,#8d7ac626 66%,#8d7ac649)}.below{position:absolute;left:0;right:0;bottom:15px;justify-content:center}.below button{border-radius:50%;width:32px;height:32px;padding:0}.timeline{border-top:var(--line);background:#1b1b25;padding:15px 20px 18px}.timeline button{height:34px}.timeline select{padding:6px}#strip{display:grid;grid-template-columns:repeat(8,1fr);gap:7px;margin-top:12px}#strip button{height:auto;min-width:0;padding:0;overflow:hidden}#strip canvas{width:100%;max-height:90px;object-fit:contain}#strip span{position:absolute;top:2px;left:5px;font:10px monospace}#strip .key:after{content:'◆';color:#cabbff;position:absolute;right:4px;top:1px;font-size:9px}.foot{height:32px;border-top:var(--line);padding:0 18px;font-size:11px}.dot{background:#78dbb7;height:7px;width:7px;border-radius:50%}#motions{display:grid;grid-template-columns:1fr 1fr;gap:6px}.pair>*{flex:1}.pair button{font-size:12px;padding:9px 4px}dialog{border:var(--line);border-radius:16px;background:#21212d;color:inherit;max-width:min(440px,94vw);padding:22px}dialog::backdrop{background:#08080cb8}dialog select{width:100%}#toast{position:fixed;bottom:40px;left:50%;transform:translateX(-50%);z-index:4;background:#0d0e18;border:1px solid #66548c;box-shadow:0 8px 30px #0005;border-radius:10px;padding:14px;max-width:90%;width:max-content}#toast:empty,[hidden]{display:none!important}.warning{color:#ffc792}#progress{color:#9fe0c6}#prompt{width:100%;height:90px;color:#eee;background:#161620;border:var(--line);font-size:12px}#rig{font-size:12px}#rig input{vertical-align:middle;accent-color:var(--accent)}#status{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+@media(max-width:1050px){main{grid-template-columns:215px minmax(0,1fr) 235px}aside{padding:14px 12px}hr{margin:15px -12px}.desktop{display:none}.timeline{padding:10px}#strip{gap:3px}header{padding:0 12px}}
+@media(max-width:790px){main{display:flex;flex-direction:column;height:auto}section{order:-1}#stage{height:52dvh;min-height:330px;flex:none}aside{overflow:visible}.dirs canvas{width:65px}.brand{font-size:16px}header{gap:5px;padding:0 7px;height:56px}header button{padding:9px}#strip span{display:none}.toolbar{left:8px;right:8px;gap:6px}.toolbar button,.toolbar select{padding:7px}.foot{padding:0 8px}#strip canvas{max-height:65px}}
+#skeleton{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);max-width:none;touch-action:none;cursor:grab;image-rendering:auto}#skeleton:active{cursor:grabbing}.toolbar{z-index:3}
+</style></head>
+<body>
+<header><div class=brand><svg style="width:32px;height:32px" viewBox="0 0 32 32"><path fill="#ad91ff" d="M2 3h5v4h4v4h10V7h4V3h5v17h-4v5h-5v4H11v-4H6v-5H2z"/><path fill="#ede5ff" d="M6 17h5v3h10v-3h5v4h-5v4H11v-4H6z"/><path fill="#20192c" d="M8 13h4v5H8zm12 0h4v5h-4zm-6 7h4v3h-4z"/></svg><span>Sprite <b>Studio</b></span></div><div class=grow></div>
+<button id=build3 title="Reconstruire le squelette en 3D" style="color:#9df3d7">3D<span class=desktop> · Squelette</span></button><button id=open title="Ouvrir un projet" data-icon="M3 19V5h7l3 3h8v11ZM3 12h18"><span class=desktop>Ouvrir</span></button>
+<button id=save title="Enregistrer le projet" data-icon="M4 3h13l4 4v14H3V3zM8 3v6h8V3M7 21v-8h10v8"><span class=desktop>Enregistrer</span></button>
+<button id=export class=accent data-icon="M12 2v14m-6-6 6 6 6-6M3 15v6h18v-6">Exporter</button></header>
+<main><aside>
+<h2>Personnage</h2><div class=row id=sourceBox><canvas id=source></canvas><div><strong id=name></strong><small id=meta></small></div></div>
+<button id=import class=wide data-icon="M12 16V3m-6 6 6-6 6 6M3 15v6h18v-6">Importer un PNG</button>
+<p>Vue de face sur fond transparent.</p><button class=wide id=strip3>8 vues PNG → 3D</button>
+<button id=localAI class="wide accent">Générer 8 vues · IA locale</button>
+<button id=generate class="wide" data-icon="M10 4l2.4 6.6L19 13l-6.6 2.4L10 22l-2.4-6.6L1 13l6.6-2.4ZM19 1v6m-3-3h6">OpenAI ou ChatGPT</button>
+<p id=progress></p><button id=raw hidden class=wide>Planche IA brute ↓</button>
+<hr><div class=row><h2 class=grow>Directions</h2><small style="margin-bottom:14px" id=count></small></div><div class=dirs id=dirs></div>
+<button class=wide id=replace>Remplacer cette vue</button>
+<details><summary>Importer une planche</summary><p>Une ligne de 8 cases de S à SO, ou une grille de 3 × 3 dans l’ordre ci-dessus avec le centre vide.</p><button id=sheet class=wide>Choisir la planche PNG</button></details>
+</aside>
+<section><div id=stage><div class=toolbar><span class=badge id=direction></span><button id=bonesButton title="Afficher ou masquer le squelette" data-icon="M12 3a2 2 0 1 1 0 4 2 2 0 1 1 0-4M12 7v7m-8-3 8-2 8 2M6 21l6-7 6 7"></button><div class=grow></div><button id=dots title="Grille" data-icon="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18"></button><button id=bg title="Fond clair ou sombre" data-icon="M12 2a10 10 0 1 1 0 20 10 10 0 1 1 0-20ZM12 2v20"></button><select id=zoom aria-label="Zoom"><option value="1">100 %</option><option value=".75">75 %</option><option value="1.25">125 %</option><option value="1.5">150 %</option></select></div>
+<div id=floor></div><canvas id=screen></canvas><canvas id=skeleton width=900 height=900 hidden></canvas>
+<div class="below row"><button id=prev title="Vue précédente">‹</button><span class=badge id=angle></span><button id=next title="Vue suivante">›</button></div></div>
+<div class=timeline><div class=row><button class=accent id=play title="Lecture ou pause"></button><strong id=clip></strong><small id=frame></small><div class=grow></div><select id=fps aria-label="Cadence"><option value=4>4 i/s</option><option value=8 selected>8 i/s</option><option value=12>12 i/s</option><option value=16>16 i/s</option></select></div><div id=strip></div></div>
+</section>
+<aside><h2>Mouvement</h2><div id=motions></div>
+<label>Amplitude <output id=ampVal></output></label><input id=amp type=range min=0 max=150 step=5>
+<hr><h2>Articulations</h2><label id=rig><input type=checkbox id=guides> Afficher le squelette</label>
+<p id=dragHelp hidden>Fais glisser un coude ou un genou pour tourner le membre. Déplace la main ou le pied pour le plier.</p>
+<label>Hauteur des épaules <output id=shoulderVal></output></label><input id=shoulder type=range min=15 max=65>
+<label>Hauteur des hanches <output id=hipVal></output></label><input id=hip type=range min=40 max=86>
+<label>Largeur du torse <output id=widthVal></output></label><input id=width type=range min=20 max=95>
+<button id=brush class=wide data-icon="M14 5l5 5M3 21l5-1L21 7l-4-4L4 16z">Corriger le découpage</button>
+<div id=paintPanel hidden><label>Rattacher les pixels au membre</label><select id=part style="width:100%"><option value=4>Torse et tête</option><option value=0>Bras à gauche</option><option value=1>Bras à droite</option><option value=2>Jambe à gauche</option><option value=3>Jambe à droite</option><option value=5>Découpage automatique</option></select>
+<label>Taille du pinceau <output id=radiusVal>3 px</output></label><input id=radius type=range min=1 max=13 step=2 value=3>
+<button id=undo class=wide>Annuler le trait</button><p>Peins sur le personnage en pose neutre. Chaque couleur identifie une partie. Les modifications concernent cette direction.</p></div>
+<div id=posePanel><hr><h2>Pose de l’image</h2><select id=limb style="width:100%"><option>Bras à gauche</option><option>Bras à droite</option><option>Jambe à gauche</option><option>Jambe à droite</option></select>
+<label id=pivotText>Position du coude <output id=pivotVal></output></label><input id=pivot type=range min=25 max=75>
+<p class=warning id=missing hidden>Membre trop court ou absent. Vérifie le découpage de cette vue.</p>
+<label>Rotation du membre <output id=poseVal></output></label><input type=range min=-120 max=120 id=pose value=0>
+<label>Flexion <output id=flexVal></output></label><input id=flex type=range min=-120 max=120 value=0>
+<div class="row pair"><button id=reset>Réinitialiser</button><button id=copy>Copier sur 8 vues</button></div><p>Choisis une image pour ajuster un membre. Les corrections sont marquées d’un losange.</p></div>
+</aside></main>
+<div class=foot><span class=dot></span><span id=status></span><span class=grow></span><span class=desktop>← → Changer de vue　·　Espace Lecture</span></div>
+<style>
+#turnaround{width:min(870px,96vw);max-width:96vw;padding:21px}
+#turnaround h2{margin-bottom:4px;font-size:18px}
+#localLayout{display:grid;grid-template-columns:1fr 250px;gap:20px;margin-top:16px}
+#localGrid{display:grid;grid-template-columns:repeat(3,1fr);align-content:center;gap:6px;min-width:0}
+#localGrid button{flex-direction:column;gap:0;padding:4px;line-height:1;background-color:#191924;position:relative}
+#localGrid button.active{border-color:#a88af5;background:#332b4b}
+#localGrid canvas{width:100%;height:auto;max-height:17vh;object-fit:contain}
+#localGrid small{font-size:11px}
+#turnaround footer{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+#turnaround .settings{min-width:0}
+#turnaround input[type=checkbox]{width:auto;accent-color:#bca2ff}
+#localGrid #centerLocal{background:#242335;text-align:center;padding:10px;border-radius:8px;display:grid;place-items:center}
+#centerLocal strong{font-size:16px;color:#8ce5c8}
+#localGrid #centerLocal small{display:block}
+#turnaround select{width:100%}
+#turnaround .small{font-size:12px;padding:8px}
+#turnaround .pick{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+#turnaround .pick button{width:24px;padding:0;height:24px;border:2px solid #ffffff30}
+#turnaround .pick button.active{box-shadow:0 0 0 2px #c3adff}
+#turnaround #paintBox{display:grid;grid-template-columns:1fr 220px;gap:16px}
+#paintSurface{width:100%;background:#14141e;cursor:crosshair;touch-action:none;max-height:62vh;aspect-ratio:1;object-fit:contain}
+#turnaround .row button{font-size:12px;padding:8px}
+@media(max-width:720px){#localLayout,#turnaround #paintBox{display:block}#turnaround{padding:10px}#turnaround footer button{font-size:12px;padding:7px}#localGrid canvas{max-height:13vh}}
+</style>
+<dialog id=turnaround>
+<h2>Huit vues depuis la face</h2>
+<p>Estimation locale sans envoi du PNG. Les parties cachées sont approximatives.</p>
+<div id=localLayout>
+<div id=localGrid></div>
+<div class=settings>
+<h3 style="margin:0">Proportions</h3>
+<label>Profondeur <output id=depthOut></output></label><input id=depthLocal type=range min=60 max=155 value=100>
+<label>Hauteur de tête <output id=headOut></output></label><input id=headLocal type=range min=18 max=62>
+<label for=reliefLocal>Museau <output id=reliefOut></output></label><input id=reliefLocal type=range min=0 max=24 value=0>
+<label><input id=gearLocal type=checkbox checked> Décaler les accessoires vers le dos</label>
+<label for=reachLocal>Recul de l’accessoire <output id=reachOut></output></label><input id=reachLocal type=range min=0 max=42 value=34>
+<label><input id=projectLocal type=checkbox checked> Projeter le dos et les profils retouchés sur les diagonales</label>
+<label>Arrière de la tête</label><div class=pick id=rearPalette></div>
+<button id=autoRear class="wide small">Couleurs automatiques</button>
+<hr><small>Clique sur une case pour retoucher ses pixels. Les vues retouchées restent protégées quand tu ajustes les réglages.</small>
+<button class="wide small" id=keepOld>Conserver les vues existantes</button>
+</div></div>
+<div id=paintBox hidden>
+<canvas id=paintSurface></canvas>
+<div><strong id=paintTitle></strong><p>Peins un pixel à la fois. Clic droit pour prélever une couleur.</p><div class=pick id=inkPalette></div>
+<div class=row><button id=rubberLocal>Gomme</button><button id=undoLocal>Annuler le trait</button></div>
+<button class="wide small" id=revertLocal>Rétablir la vue calculée</button>
+<button class="wide accent" id=doneLocal>Retour aux vues</button></div></div>
+<footer id=localFooter><button id=cancelLocal>Annuler</button><div class=grow></div><button id=acceptLocal>Appliquer en 2D</button><button id=goLocal class=accent>Appliquer et animer en 3D</button></footer>
+<p id=localError class=warning></p>
+</dialog>
+
+<dialog id=ai><h2>Générer les huit directions</h2><p>La vue de face est conservée. L’IA propose les sept autres vues en une planche. Vérifie les orientations et les accessoires avant l’export.</p><p id=connection></p>
+<button class="wide accent" id=send>Envoyer le PNG et générer</button>
+<details id=manual><summary>Utiliser ChatGPT avec ma propre image</summary><p>Joins ton PNG et ce texte à une conversation avec génération d’images. Importe ensuite la planche transparente obtenue ici.</p><textarea id=prompt readonly></textarea><button id=copyText class=wide>Copier la consigne</button><button class=wide id=manualImport>Importer la planche IA</button></details>
+<button class=wide data-close>Fermer</button></dialog>
+<dialog id=out><h2>Exporter les sprites</h2><p id=info></p><label>Taille de chaque case</label><select id=resolution></select><button class="wide accent" id=all>Animation · 8 × 8</button><button class=wide id=single>Animation · vue actuelle</button><button class=wide id=neutral>8 directions · pose neutre</button><button class=wide id=still>Image actuelle</button><button class=wide data-close>Fermer</button></dialog>
+<dialog id=confirm><h2 id=question></h2><p id=explain></p><div id=preview></div><button class="wide accent" id=accept>Continuer</button><button class=wide data-close>Annuler</button></dialog>
+<div id=toast role=status></div><input hidden type=file id=file>
+<script>
+'use strict'
+const $=id=>document.getElementById(id),on=(id,fn)=>$(id).onclick=fn,range=n=>Array.from({length:n},(_,i)=>i),pi=Math.PI
+const directions=['Sud','Sud-est','Est','Nord-est','Nord','Nord-ouest','Ouest','Sud-ouest'],short=['S','SE','E','NE','N','NO','O','SO'],order=[5,4,3,6,-1,2,7,0,1],moves=['Marche','Course','Repos','Saut']
+const promptText="Create one square transparent PNG pixel art character turnaround sheet using my single front-facing reference. Precisely divide the canvas into three equal rows and three equal columns. Draw exactly eight separate full-body sprites of this same character with identical scale, palette, features, clothing, gear and proportions, one centered per cell. Orthographic 2D RPG game sprites in neutral standing pose with arms slightly separated and feet apart. All feet aligned at the same relative baseline. No labels, grid, borders, numbers, shadows or scenery. Leave 12 percent transparent margin inside each cell. Top row from left to right: facing away to the left (back three-quarter), straight back, away to the right (back three-quarter). Middle row: pure left profile, EMPTY TRANSPARENT CENTER, pure right profile. Bottom row: facing front-left, facing directly towards the viewer as in the reference, facing front-right. Crisp pixel clusters, hard edges. Do not duplicate front views in the back row."
+const canvas=(w,h=w)=>Object.assign(document.createElement('canvas'),{width:w,height:h})
+function ctx(c){let x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingEnabled=false;return x}
+function paint(c,img){c.width=img.width;c.height=img.height;ctx(c).drawImage(img,0,0)}
+document.querySelectorAll('[data-icon]').forEach(b=>b.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+b.dataset.icon+'"/></svg>'))
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close())
+let timeout
+function toast(s){clearTimeout(timeout);$('toast').textContent=s;timeout=setTimeout(()=>$('toast').textContent='',5200)}
+function ask(question,text,fn,preview){
+ $('question').textContent=question;$('explain').textContent=text;$('preview').replaceChildren()
+ if(preview)$('preview').append(preview)
+ on('accept',()=>{$('confirm').close();fn()});$('confirm').showModal()
+}
+// Original pixel character. Each orientation has a separate silhouette.
+function fox(dir,layer=null){
+ let cv=canvas(48),g=ctx(cv),v=Math.min(dir,8-dir),side=v===2,back=v>2,shift=[0,3,6,3,0][v]
+ if(dir>4){g.translate(48,0);g.scale(-1,1)}
+ let ink='#281e36',fur='#ee713c',sun='#ffa44a',shade='#ad4141',cream='#ffebb7',white='#fffbde',belt='#653040',gold='#ffd564',blue='#22717c',dark='#23455e',cyan='#47d4bc',pants='#493354'
+ function r(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
+ function b(x,y,w,h,c){r(x+1,y,w-2,h,ink);r(x,y+1,w,h-2,ink);r(x+1,y+1,w-2,h-2,c)}
+ function tail(){
+ let tx=[-1,0,0,1,6][v]
+ g.save();g.translate(tx,0)
+ b(9,30,13,8,shade);b(6,26,10,10,fur);r(9,29,5,5,sun);r(7,26,8,3,ink);r(7,25,6,2,ink);r(6,24,5,2,ink);r(7,25,3,4,cream);r(8,26,4,4,cream);r(9,27,5,2,cream);r(7,25,2,2,white);g.restore()
+ }
+ if(!back&&(layer===null||layer===4))tail()
+ for(let s of [-1,1]){
+ if(layer!==null&&layer!==(dir>4?-s:s)/2+2.5)continue
+ let x=21+s*(side?2:4)
+ b(x,33,6,9,pants);b(x+(side?1:0),38,7,5,belt)
+ r(x+1,38,4,1,gold);r(x+2,40,4,1,'#975044')
+ }
+ if(layer===2||layer===3)return cv
+ if(layer===null||layer===4){
+ b(17,23,14,13,blue);r(19,26,5,8,cyan);r(19,32,11,2,belt);r(23+Math.floor(shift/2),32,3,2,gold)
+ }
+ for(let s of [-1,1]){
+ if(layer!==null&&layer!==(dir>4?-s:s)/2+.5)continue
+ let x=21+s*(side?4:8)
+ b(x,24,6,10,dark);r(x+1,26,4,3,blue);r(x+1,26,3,1,cyan);b(x,31,6,5,belt);r(x+1,31,4,1,gold)
+ }
+ if(layer===0||layer===1)return cv
+ if(back||side){b(side?16:18,24,12,10,belt);r(side?17:19,26,10,3,'#ba6944');r(side?21:23,28,2,2,gold)}
+ if(back)tail()
+ b(15,21,18,6,dark);r(16,23,15,2,cyan);r(18,25,10,1,blue)
+ let left=side?15:12,right=side?29:35
+ for(let x of [left,right-6]){
+ r(x,5,7,11,ink);r(x+1,6,4,7,fur);r(x+2,8,4,5,shade);r(x+1,5,3,2,ink);r(x+1,7,1,5,sun)
+ if(!back)r(x+2,9,3,4,'#ffb497')
+ }
+ b(left,11,right-left+1,11,fur);r(left+3,10,right-left-5,3,fur);r(left+4,9,right-left-7,1,ink)
+ r(left+4,11,right-left-8,2,sun);r(left+1,14,2,6,shade)
+ b(left+3,19,right-left-5,5,shade)
+ if(!back){
+ let mid=24+shift
+ if(side){b(28,16,10,6,cream);r(35,17,3,2,ink)}
+ else {r(left+1,18,right-left-1,3,cream);r(left+3,21,right-left-5,1,cream);r(left+5,22,right-left-9,1,cream)}
+ r(mid-4,17,8,5,cream);r(mid-2,17,4,2,white)
+ if(!side)r(mid-1,18,3,2,ink)
+ for(let x of side?[28]:[mid-6,mid+4]){
+ r(x,14,2,4,ink);r(x,14,1,1,white);r(x-1,13,3,1,shade);r(x-2,18,2,1,'#f99366')
+ }
+ }else{r(left+2,18,right-left-3,3,shade);r(left+4,20,right-left-7,2,shade);if(v===3)r(right-1,16,2,4,cream)}
+ if(!back){if(!side)r(23+shift,19,3,2,ink);r(22+shift,24,4,3,gold);r(23+shift,24,2,2,white)}
+ return cv
+}
+function bounds(img){
+ let {width:w,height:h}=img,d=ctx(img).getImageData(0,0,w,h).data,l=w,r=-1,t=h,b=-1,count=0
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]>100){count++;l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y)}
+ if(r<0||b-t<3)throw Error('Sprite vide ou trop petit.')
+ if(count>.97*w*h)throw Error('Utilise un PNG avec un fond transparent.')
+ return {l,t,w:r-l+1,h:b-t+1}
+}
+function normalize(img,n,height){
+ let a=bounds(img),out=canvas(n),g=ctx(out),ratio=Math.min(height/a.h,(n*.9)/a.w),w=Math.max(1,Math.round(a.w*ratio)),h=Math.round(a.h*ratio)
+ g.drawImage(img,a.l,a.t,a.w,a.h,Math.floor((n-w)/2),Math.floor(.90*n)-h,w,h)
+ return out
+}
+function crop(img,x,y,w,h){let c=canvas(w,h);ctx(c).drawImage(img,-x,-y);return c}
+function defaults(){return {shoulder:49,hip:76,width:51,amp:90,masks:{},pivots:{},keys:{},fps:8}}
+let painting=false,brushDown=false,undoStack=[]
+let settings=defaults(),views=range(8).map(d=>fox(d)),source=views[0],title='Nox',dir=0,motion=0,frame=0,playing=true,spin=false,cache=[],n=48,last=0,turn=0,busy=false
+const key=(f=frame,k=$('limb').selectedIndex,d=dir)=>[motion,d,f,k].join('/')
+// Seed the example with hand-painted limb assignments for its large tail.
+for(let d=0;d<8;d++){
+ let mask=settings.masks[d]={},v=Math.min(d,8-d)
+ for(let y=22;y<43;y++)for(let x=0;x<48;x++){
+ let u=d>4?47-x:x,far=v===2?4:8
+ let id=4
+ if(y>=36&&u>=17&&u<=31)id=2+Number(u>=24)
+ if(y>=25&&y<=35){
+ for(let side of [-1,1])if(u>=21+side*far&&u<27+side*far)id=Number(side>0)
+ }
+ if(v>2&&y>=26&&u<=21+(v===4?6:1))id=4
+ if(d>4&&id!==4)id=id^1
+ mask[y*n+x]=id
+ }
+}
+const demoMasks=structuredClone(settings.masks)
+function rig(img){
+ let a=bounds(img),sy=a.t+Math.round(settings.shoulder*a.h/100),hy=a.t+Math.round(settings.hip*a.h/100),tw=Math.max(1,Math.round(a.w*settings.width/200)),cx=Math.round(a.l+a.w/2)
+ let pieces=range(5).map(()=>canvas(n)),g=pieces.map(ctx),data=ctx(img).getImageData(0,0,n,n),buffers=g.map(x=>x.createImageData(n,n))
+ let mask=settings.masks[views.indexOf(img)]||{}, overlay=canvas(n),og=ctx(overlay)
+ let l=n,r=-1
+ for(let y=a.t;y<sy;y++)for(let x=0;x<n;x++)if(data.data[(y*n+x)*4+3]>100){l=Math.min(l,x);r=Math.max(r,x)}
+ if(r>l)cx=Math.round((l+r+1)/2)
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+ let i=(y*n+x)*4;if(!data.data[i+3])continue
+ let s=+(x>=cx),dist=Math.abs(x-cx+.5)
+ let id=mask[y*n+x]??(y<sy||dist>tw+a.h*.12?4:dist>tw&&y<hy+Math.round(a.h*.07)?s:y>=hy?2+s:4)
+ og.fillStyle=['#fa6985','#8c8aff','#e9b859','#42b3ff','#4ce5bf'][id];og.fillRect(x,y,1,1)
+ buffers[id].data.set(data.data.subarray(i,i+4),i)
+ }
+ buffers.forEach((v,i)=>g[i].putImageData(v,0,0))
+ const d=views.indexOf(img)
+ // In narrow profiles the visible arm may be painted entirely onto the torso.
+ // Copy that strip to a foreground layer so moving it never cuts through the chest.
+ if((d===2||d===6)&&a.w<a.h*.48&&!chain(pieces[0],0,d)&&!chain(pieces[1],1,d)){
+  const w=Math.max(2,Math.round(a.w*.54)),x=Math.floor(cx-w/2),h=Math.max(2,hy-sy)
+  g[d===2?0:1].drawImage(pieces[4],x,sy,w,h,x,sy,w,h)
+ }
+ // Restore the original hidden pixels of the layered demo while its masks are unchanged.
+ if(n===48&&JSON.stringify(mask)===JSON.stringify(demoMasks[d])&&img.toDataURL()===fox(d).toDataURL()){
+  pieces=range(5).map(k=>fox(d,k))
+ }
+ const bones=range(4).map(k=>chain(pieces[k],k,d))
+ og.globalAlpha=.36;og.drawImage(img,0,0);return {a,cx,sy,hy,tw,pieces,overlay,bones}
+}
+// Split a painted limb around its own middle joint, measured in sprite pixels.
+function chain(piece,k,d){
+ const data=ctx(piece).getImageData(0,0,n,n).data
+ let rows=[]
+ for(let y=0;y<n;y++){
+  let xs=[]
+  for(let x=0;x<n;x++)if(data[(y*n+x)*4+3]>100)xs.push(x)
+  if(xs.length)rows.push({y,x:(xs[0]+xs.at(-1)+1)/2})
+ }
+ if(rows.length<2)return null
+ let top=rows[0].y,end=rows.at(-1).y+1
+ let percent=settings.pivots[[d,k]]??50
+ let mid=Math.max(top+1,Math.min(end-1,top+Math.round((end-top)*percent/100)))
+ let nearest=y=>rows.reduce((a,b)=>Math.abs(a.y-y)<Math.abs(b.y-y)?a:b).x
+ let root=[nearest(top+1),top],joint=[nearest(mid),mid],tip=[nearest(end-1),end]
+ let upper=canvas(n),lower=canvas(n)
+ ctx(upper).drawImage(piece,0,0,n,mid,0,0,n,mid)
+ ctx(lower).drawImage(piece,0,mid,n,n-mid,0,mid,n,n-mid)
+ // A single shared row closes the outside edge when the joint bends.
+ let seam=canvas(n)
+ ctx(seam).drawImage(piece,0,mid-1,n,1,0,mid,n,1)
+ return {root,joint,tip,upper,lower,seam}
+}
+function angles(d,f,k){
+ const t=f*pi/4,profile=Math.sin(d*pi/4),arm=k<2,side=k%2?1:-1
+ const amp=settings.amp/100,phase=(arm?-1:1)*side
+ const swing=phase*Math.sin(t),sweep=phase*Math.cos(t)
+ let upper=0,bend=0
+ if(motion<2){
+  let run=motion===1
+  let flex=arm?(run?65:18)+(run?16:12)*swing:(run?68:40)*Math.max(0,sweep)+5
+  bend=(arm?-1:1)*profile*flex+side*(arm?1:-1)*(1-Math.abs(profile))*flex*.3
+  upper=swing*profile*(run?43:29)-bend*(arm?.52:.43)
+  upper+=side*(arm?-1:1)*(1-Math.abs(profile))*swing*10
+ }else if(motion===2){
+  upper=arm?side*3*Math.sin(t):0
+  bend=arm?-profile*(6+4*Math.sin(t)):0
+ }else{
+  let h=(1-Math.cos(t))*.5
+  upper=h*(arm?side*72:-profile*(side===1?52:16)+side*10)
+  bend=h*(arm?-side*18:profile*(side===1?58:40))
+ }
+ let offset=i=>settings.keys[key(f,i,d)]||0
+ return [(upper*amp+offset(k))*pi/180,(bend*amp+offset(k+4))*pi/180]
+}
+function render(d,f,paths=null){
+ let {a,cx,hy,tw,pieces,bones}=cache[d]??=rig(views[d]),result=canvas(n),g=ctx(result)
+ let t=f*pi/4,amp=settings.amp/100,profile=Math.sin(d*pi/4)
+ let lift=[Math.abs(Math.cos(t))*.035,Math.abs(Math.cos(t))*.074,(1-Math.cos(t))*.015,(1-Math.cos(t))*.07][motion]*amp
+ let breathing=motion===2&&amp>0?(1-Math.cos(t))*.5:0
+ let rise=Math.round(Math.min(Math.max(0,a.t-1),Math.max(lift*a.h,breathing))),lean=motion===1?Math.round(profile*a.h*.035*amp):0
+ function part(k){
+  let bone=bones[k]
+  if(!bone){g.drawImage(pieces[k],lean,-rise);return}
+  let {root,joint,tip,upper,lower,seam}=bone
+  let [rotation,flex]=angles(d,f,k)
+  let step=(k%2?1:-1)*Math.cos(t)
+  let dy=k<2||motion===3?-rise:motion===2?0:-Math.round(Math.max(0,step)*a.h*amp*(motion===1?.085:.053)*(1-.65*Math.abs(profile)))
+  // Extend the top row of the thigh to meet the hip as the torso rises.
+  if(k>=2&&rise+dy>0){
+   g.drawImage(upper,0,root[1],n,1,lean,root[1]-rise,n,rise+dy+1)
+  }
+  let transform=point=>new DOMPoint(...point).matrixTransform(g.getTransform())
+  g.save()
+  g.translate(root[0]+lean,root[1]+dy);g.rotate(rotation);g.translate(-root[0],-root[1])
+  let start=transform(root),pivot=transform(joint)
+  if(Math.abs(flex)>.05)g.drawImage(seam,0,0)
+  g.drawImage(upper,0,0)
+  g.translate(...joint);g.rotate(flex);g.translate(-joint[0],-joint[1])
+  g.drawImage(lower,0,0)
+  if(paths)paths[k]=[start,pivot,transform(tip)]
+  g.restore()
+ }
+ part(2);part(3);part(profile>=0?1:0)
+ if(rise&&motion<3)g.drawImage(pieces[4],cx-tw,Math.max(0,hy-2),tw*2,2,cx-tw+lean,hy-2-rise,tw*2,2+rise)
+ g.drawImage(pieces[4],lean,-rise)
+ part(profile>=0?0:1)
+ return result
+}
+let geometry=[],dragJoint=null
+function drawSkeleton(){
+ let layer=$('skeleton')
+ layer.hidden=painting||!$('guides').checked
+ if(layer.hidden)return
+ let g=layer.getContext('2d'),scale=layer.width/n
+ g.clearRect(0,0,layer.width,layer.height)
+ geometry.forEach((points,k)=>{
+  let selected=k===$('limb').selectedIndex
+  g.beginPath()
+  for(let p of points)g.lineTo(p.x*scale,p.y*scale)
+  g.lineWidth=9;g.strokeStyle='#141321b0';g.stroke()
+  g.lineWidth=4;g.strokeStyle=selected?'#ffd478':'#72f1df';g.stroke()
+  points.forEach((p,j)=>{
+   g.beginPath();g.arc(p.x*scale,p.y*scale,j?12:7,0,2*pi)
+   g.fillStyle=selected?'#ffd478':'#72f1df';g.fill()
+   g.lineWidth=4;g.strokeStyle='#242032';g.stroke()
+  })
+ })
+}
+function cursor(e){
+ let r=$('skeleton').getBoundingClientRect()
+ return [(e.clientX-r.left)*n/r.width,(e.clientY-r.top)*n/r.height]
+}
+$('skeleton').onpointerdown=e=>{
+ const [x,y]=cursor(e)
+ let best=24*n/$('skeleton').clientWidth
+ geometry.forEach(([root,pivot,tip],k)=>{
+  for(let [p,base,id] of [[tip,pivot,k+4],[pivot,root,k]]){
+   let distance=Math.hypot(p.x-x,p.y-y)
+   if(distance>best)continue
+   best=distance
+   dragJoint={id,base,angle:Math.atan2(y-base.y,x-base.x),initial:settings.keys[key(frame,id)]||0}
+  }
+ })
+ if(!dragJoint)return
+ playing=spin=false
+ $('limb').selectedIndex=dragJoint.id%4
+ $('skeleton').setPointerCapture(e.pointerId)
+ show()
+}
+$('skeleton').onpointermove=e=>{
+ if(!dragJoint)return
+ const [x,y]=cursor(e),{id,base,angle,initial}=dragJoint
+ let delta=Math.atan2(y-base.y,x-base.x)-angle
+ let degrees=Math.atan2(Math.sin(delta),Math.cos(delta))*180/pi
+ settings.keys[key(frame,id)]=Math.max(-120,Math.min(120,Math.round(initial+degrees)))
+ show()
+}
+$('skeleton').onpointerup=$('skeleton').onpointercancel=()=>{dragJoint=null;update()}
+function size(){
+ let stage=$('stage'),w=Math.floor(Math.min(stage.clientHeight-76,stage.clientWidth*.91)*+$('zoom').value)
+ $('skeleton').style.width=$('screen').style.width=w+'px';Object.assign($('floor').style,{width:w*.85+'px',height:w*.12+'px',marginTop:w*.395+'px'})
+}
+new ResizeObserver(size).observe($('stage'));$('zoom').onchange=size
+function show(){
+ geometry=[]
+ paint($('screen'),painting?(cache[dir]??=rig(views[dir])).overlay:render(dir,frame,geometry))
+ drawSkeleton()
+ $('bonesButton').classList.toggle('active',!painting&&$('guides').checked)
+ $('dragHelp').hidden=painting||!$('guides').checked
+ let k=$('limb').selectedIndex,missing=!cache[dir].bones[k]
+ $('pivotText').firstChild.textContent=k<2?'Position du coude ':'Position du genou '
+ $('pivot').value=settings.pivots[[dir,k]]??50
+ $('pivotVal').textContent=$('pivot').value+' %'
+ $('missing').hidden=!missing
+ for(let id of ['pivot','pose','flex'])$(id).disabled=missing
+ $('flex').value=settings.keys[key(frame,k+4)]||0;$('flexVal').textContent=$('flex').value+'°'
+ $('play').textContent=playing?'❚❚':'▶';$('frame').textContent=(frame+1)+' / 8'
+ $('pose').value=settings.keys[key()]||0;$('poseVal').textContent=$('pose').value+'°'
+ for(let i=0;i<8;i++)$('f'+i).classList.toggle('active',i===frame)
+}
+function update(){
+ $('direction').textContent=directions[dir];$('angle').textContent=short[dir]+' · '+dir*45+'°'
+ $('clip').textContent=moves[motion];$('spin').classList.toggle('active',spin)
+ for(let i=0;i<4;i++)$('m'+i).classList.toggle('active',i===motion)
+ for(let i=0;i<8;i++){
+ $('d'+i).classList.toggle('active',i===dir)
+ let b=$('f'+i);paint(b.lastChild,render(dir,i));b.classList.toggle('key',range(8).some(k=>settings.keys[key(i,k)]!=null))
+ }
+ show()
+}
+function paintMode(v){
+ painting=v;playing=!v;spin=false;brushDown=false
+ $('brush').textContent=v?'Terminer le découpage':'Corriger le découpage'
+ $('brush').classList.toggle('active',v);$('screen').style.cursor=v?'crosshair':''
+ $('screen').style.touchAction=v?'none':'auto'
+ $('paintPanel').hidden=!v;$('posePanel').hidden=v
+ update()
+}
+on('brush',()=>paintMode(!painting))
+$('radius').oninput=()=>$('radiusVal').textContent=$('radius').value+' px'
+let lastPoint
+function stroke(e){
+ if(!painting||!brushDown)return
+ let rect=$('screen').getBoundingClientRect(),x=Math.floor(n*(e.clientX-rect.left)/rect.width),y=Math.floor(n*(e.clientY-rect.top)/rect.height)
+ let radius=(+$('radius').value-1)/2,id=+$('part').value,mask=settings.masks[dir]??={}
+ let [px,py]=lastPoint||[x,y],steps=Math.max(1,Math.abs(px-x),Math.abs(py-y))
+ for(let i=1;i<=steps;i++){
+ let u=Math.round(px+(x-px)*i/steps),v=Math.round(py+(y-py)*i/steps)
+ for(let a=Math.max(0,u-radius);a<=Math.min(n-1,u+radius);a++)for(let b=Math.max(0,v-radius);b<=Math.min(n-1,v+radius);b++){
+ if(id===5)delete mask[b*n+a];else mask[b*n+a]=id
+ }}
+ lastPoint=[x,y];cache[dir]=null;show()
+}
+$('screen').onpointerdown=e=>{
+ if(!painting)return
+ $('screen').setPointerCapture(e.pointerId);brushDown=true;lastPoint=null
+ undoStack.push({...settings.masks[dir]});if(undoStack.length>12)undoStack.shift()
+ stroke(e)
+}
+$('screen').onpointermove=stroke
+$('screen').onpointerup=$('screen').onpointercancel=()=>{if(brushDown){brushDown=false;update()}}
+on('undo',()=>{if(undoStack.length){settings.masks[dir]=undoStack.pop();cache[dir]=null;update()}})
+function refresh(){
+ cache=[];$('name').textContent=title;$('meta').textContent=source.width+' × '+source.height+' px'
+ paint($('source'),views[0]);$('fps').value=settings.fps
+ for(let k of ['amp','shoulder','hip','width']){$(k).value=settings[k];$(k+'Val').textContent=settings[k]+' %'}
+ let count=views.filter(Boolean).length
+ $('count').textContent=count+' / 8';$('status').textContent=n+' × '+n+' px par case · '+count+' vue'+(count>1?'s':'')+' · PNG transparent'
+ for(let i=0;i<8;i++){let b=$('d'+i);paint(b.firstChild,views[i]||canvas(n));b.lastChild.textContent=views[i]?short[i]:'+ '+short[i]}
+ $('spin').disabled=count<2;$('prev').disabled=$('next').disabled=count<2
+ if(count<2)spin=false
+ update()
+}
+function goto(d){spin=false;undoStack=[];if(!views[d])return replace(d);dir=d;update()}
+function advance(s){undoStack=[];do dir=(dir+s+8)%8;while(!views[dir]);update()}
+for(let d of order){
+ let b=document.createElement('button');$('dirs').append(b)
+ if(d<0){b.id='spin';b.textContent='⟳';b.title='Rotation automatique';b.onclick=()=>{if(painting)paintMode(false);spin=!spin;update()};continue}
+ b.id='d'+d;b.title=directions[d];b.append(canvas(n),document.createElement('span'));b.onclick=()=>goto(d)
+}
+for(let i=0;i<8;i++){
+ let b=document.createElement('button');b.id='f'+i;b.innerHTML='<span>'+(i+1)+'</span>';b.append(canvas(n))
+ b.onclick=()=>{if(painting)paintMode(false);playing=spin=false;frame=i;update()};$('strip').append(b)
+}
+moves.forEach((v,i)=>{let b=document.createElement('button');b.id='m'+i;b.textContent=v;b.onclick=()=>{motion=i;frame=0;paintMode(false)};$('motions').append(b)})
+for(let k of ['amp','shoulder','hip','width'])$(k).oninput=()=>{settings[k]=+$(k).value
+ if(k==='hip')settings.hip=Math.max(settings.hip,settings.shoulder+5)
+ if(k==='shoulder')settings.shoulder=Math.min(settings.shoulder,settings.hip-5)
+ refresh()}
+on('bonesButton',()=>{
+ if(painting){paintMode(false);$('guides').checked=true}else $('guides').checked=!$('guides').checked
+ show()
+})
+$('guides').onchange=show;$('fps').onchange=()=>settings.fps=+$('fps').value
+$('limb').onchange=()=>{playing=spin=false;update()}
+$('pivot').oninput=()=>{
+ playing=spin=false;settings.pivots[[dir,$('limb').selectedIndex]]=+$('pivot').value
+ $('guides').checked=true;cache[dir]=null;update()
+}
+for(let id of ['pose','flex']){
+ $(id).onpointerdown=()=>playing=spin=false
+ $(id).oninput=()=>{playing=spin=false;settings.keys[key(frame,$('limb').selectedIndex+(id==='flex'?4:0))]=+$(id).value;update()}
+}
+on('reset',()=>{playing=spin=false;delete settings.keys[key()];delete settings.keys[key(frame,$('limb').selectedIndex+4)];update()})
+on('copy',()=>{
+ playing=spin=false
+ for(let i=0;i<8;i++)for(let j of [0,4])settings.keys[key(frame,$('limb').selectedIndex+j,i)]=+$(j?'flex':'pose').value
+ update();toast('Rotation et flexion copiées sur les huit vues.')
+})
+on('dots',()=>$('stage').classList.toggle('clear'));on('bg',()=>$('stage').classList.toggle('light'))
+on('play',()=>{if(painting)return paintMode(false);playing=!playing;show()});on('prev',()=>{spin=false;advance(-1)});on('next',()=>{spin=false;advance(1)})
+document.onkeydown=e=>{
+ if(document.querySelector('dialog[open]')||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return
+ let action={ArrowRight:'next',ArrowLeft:'prev',' ':'play'}[e.key];if(action){e.preventDefault();$(action).click()}
+}
+function loop(t){
+ if(painting){playing=spin=false;requestAnimationFrame(loop);return}
+ if(spin&&t-turn>620){turn=t;advance(1)}
+ if(playing&&t-last>=1000/settings.fps){last=t;frame=(frame+1)%8;show()}
+ requestAnimationFrame(loop)
+}
+function choose(accept,fn){
+ if(busy)return toast('Génération en cours.')
+ let input=$('file');input.accept=accept;input.value=''
+ input.onchange=async()=>{try{let f=input.files[0];if(f)await fn(f)}catch(e){toast(e.message)}}
+ input.click()
+}
+async function decode(url,max=4096){
+ if(!url.startsWith('data:image/png;base64,'))throw Error('PNG attendu.')
+ let img=new Image();img.src=url;await img.decode()
+ if(img.width>max||img.height>max)throw Error('Image trop grande. Maximum '+max+' px par côté.')
+ return crop(img,0,0,img.width,img.height)
+}
+async function png(file){
+ if(file.size>12e6)throw Error('PNG trop lourd (12 Mo maximum).')
+ let url=await new Promise((ok,no)=>{let r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(file)})
+ return decode(url)
+}
+async function importOne(f){
+ let img=await png(f),a=bounds(img),dim=Math.min(256,Math.max(32,Math.ceil(Math.max(a.w,a.h)*1.3/8)*8))
+ const padded=img.width===img.height&&img.width>=32&&img.width<=256&&Math.max(a.w,a.h)<=img.width*.8&&a.l>0&&a.t>0&&a.l+a.w<img.width&&a.t+a.h<img.height
+ if(padded)dim=img.width
+ let main=padded?crop(img,0,0,dim,dim):normalize(img,dim,Math.min(a.h,Math.floor(dim*.77)))
+ ask('Créer un personnage ?','Le projet en cours sera remplacé. Pense à l’enregistrer si tu souhaites le conserver.',()=>{
+ clearRaw();n=dim;views=Array(8).fill(null);views[0]=main;source=img;dir=motion=frame=0;settings=defaults();undoStack=[];cache=[];paintMode(false);title=f.name.replace(/\.png$/i,'').slice(0,80)||'Sprite';refresh()
+ },thumb(main))
+}
+function thumb(img){let c=canvas(128);ctx(c).drawImage(img,0,0,128,128);c.style.margin='auto';return c}
+on('import',()=>choose('image/png',importOne))
+$('stage').ondragover=e=>e.preventDefault()
+$('stage').ondrop=async e=>{e.preventDefault();if(busy)return;try{await importOne(e.dataTransfer.files[0])}catch(err){toast(err.message)}}
+function replace(d){choose('image/png',async f=>{
+ let img=await png(f),v=normalize(img,n,bounds(views[0]).h)
+ const use=()=>{views[d]=v;delete settings.masks[d];delete settings.pins3;for(let k=0;k<4;k++)delete settings.pivots[[d,k]];undoStack=[];if(!d){source=img;clearRaw()}dir=d;refresh()}
+ if(views[d])ask('Remplacer la vue '+directions[d]+' ?','Les réglages d’animation seront conservés.',use,thumb(v));else use()
+})}
+on('replace',()=>replace(dir))
+function quantize(v){
+ let g=ctx(v),frame=g.getImageData(0,0,n,n),pixels=frame.data,base=ctx(views[0]).getImageData(0,0,n,n).data
+ let colors=new Set()
+ for(let i=0;i<base.length;i+=4)if(base[i+3]>127)colors.add((base[i]<<16)+(base[i+1]<<8)+base[i+2])
+ let palette=[...colors].map(c=>[c>>16,(c>>8)&255,c&255])
+ for(let i=0;i<pixels.length;i+=4){
+ pixels[i+3]=pixels[i+3]>127?255:0
+ if(!pixels[i+3]||palette.length>128||palette.length<3)continue
+ let best=Infinity,match
+ for(let rgb of palette){
+ let dist=(pixels[i]-rgb[0])**2+(pixels[i+1]-rgb[1])**2+(pixels[i+2]-rgb[2])**2
+ if(dist<best){best=dist;match=rgb}
+ }
+ pixels.set(match,i)
+ }
+ g.putImageData(frame,0,0);return v
+}
+function split(img,ai=false){
+ let {width:w,height:h}=img,linear=w===8*h
+ if(!linear&&Math.abs(w-h)>2)throw Error('Il faut une grille carrée 3 × 3 ou une rangée 8 × 1.')
+ let result=views.slice(),bad=[]
+ for(let i=1;i<8;i++){
+ let j=linear?i:order.indexOf(i),cols=linear?8:3,step=w/cols,x=Math.round(j%cols*step),y=Math.round(Math.floor(j/cols)*step)
+ try{result[i]=normalize(crop(img,x,y,Math.round(step),Math.round(step)),n,bounds(views[0]).h);if(ai)quantize(result[i])}
+ catch{bad.push(short[i]);result[i]=null}
+ }
+ if(bad.length===7)throw Error('Aucune vue exploitable. Vérifie la transparence et la disposition.')
+ let preview=canvas(n*3),g=ctx(preview);preview.style.width='280px';preview.style.margin='auto'
+ order.forEach((d,j)=>{if(result[d])g.drawImage(result[d],j%3*n,Math.floor(j/3)*n)})
+ ask('Vérifier les directions',bad.length?'Vues manquantes à importer séparément : '+bad.join(', '):'Le dos doit être en haut et la face en bas. La vue de face d’origine est conservée. Les sept autres cases seront remplacées.',()=>{views=result;dir=0;delete settings.pins3;for(let i=1;i<8;i++)for(let k=0;k<4;k++)delete settings.pivots[[i,k]];settings.masks={0:settings.masks[0]||{}};undoStack=[];refresh()},preview)
+}
+on('sheet',()=>choose('image/png',async f=>split(await png(f))))
+on('manualImport',()=>{$('ai').close();choose('image/png',async f=>split(await png(f),true))})
+$('prompt').value=promptText
+on('copyText',async()=>{try{await navigator.clipboard.writeText(promptText);$('copyText').textContent='Consigne copiée'}catch{$('prompt').select();document.execCommand('copy')}})
+let connected=false,rawImage
+on('raw',()=>rawImage.toBlob(blob=>download(blob,title+'-IA.png')))
+function clearRaw(){rawImage=null;$('raw').hidden=true}
+on('generate',async()=>{
+ $('send').disabled=true;$('ai').showModal();$('connection').textContent='Vérification du serveur local…'
+ try{connected=location.protocol==='http:'&&location.hostname==='127.0.0.1'&&(await (await fetch('/status')).json()).ready===true}catch{connected=false}
+ $('connection').textContent=connected?'Une requête facturée sur ton compte API OpenAI enverra uniquement la vue de face. Le résultat peut nécessiter des corrections.':'Pour la génération directe, lance serveur.py avec une clé API OpenAI et ouvre l’adresse locale indiquée. Tu peux aussi utiliser la méthode ci-dessous.'
+ $('manual').open=!connected;$('send').disabled=!connected
+})
+on('send',async()=>{
+ if(!connected||busy)return
+ $('ai').close();busy=true;$('generate').disabled=true;$('progress').textContent='Création des vues en cours…'
+ try{
+ let r=await fetch('/directions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:source.toDataURL(),prompt:promptText})})
+ let body=await r.json();if(!r.ok)throw Error(body.error||'Échec de la génération.')
+ let img=await decode('data:image/png;base64,'+body.png)
+ rawImage=img;$('raw').hidden=false;split(img,true)
+ }catch(e){toast(e.message)}finally{busy=false;$('generate').disabled=false;$('progress').textContent=''}
+})
+function download(blob,name){
+ let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+on('save',()=>{
+ let data={version:1,title,n,settings,dir,motion,source:source.toDataURL(),views:views.map(v=>v?.toDataURL()||null)}
+ download(new Blob([JSON.stringify(data)],{type:'application/json'}),title+'.sprite.json')
+})
+on('open',()=>choose('.json',async f=>{
+ if(f.size>28e6)throw Error('Projet trop volumineux.')
+ let p=JSON.parse(await f.text()),s=p.settings
+ if(p.version!==1||!Number.isInteger(p.n)||p.n<16||p.n>256||!Array.isArray(p.views)||p.views.length!==8||!p.views[0]||!range(8).includes(p.dir)||!p.views[p.dir]||!range(4).includes(p.motion)||typeof p.title!=='string'||![4,8,12,16].includes(s.fps)||['shoulder','hip','width','amp'].some(k=>!Number.isFinite(s[k])||s[k]<+$(k).min||s[k]>+$(k).max)||Object.values(s.pivots||{}).some(v=>!Number.isFinite(v)||v<25||v>75)||Object.values(s.masks||{}).some(mask=>!mask||typeof mask!=='object'||Object.values(mask).some(k=>!Number.isInteger(k)||k<0||k>4))||Object.values(s.keys).some(v=>!Number.isFinite(v)||Math.abs(v)>120))throw Error('Projet Sprite Studio incorrect.')
+ let imgs=await Promise.all(p.views.map(v=>v?decode(v,256):null)),src=await decode(p.source)
+ imgs.forEach(v=>{if(v){bounds(v);if(v.width!==p.n||v.height!==p.n)throw Error('Dimensions incohérentes.')}})
+ ask('Ouvrir ce projet ?','Les modifications non enregistrées seront perdues.',()=>{clearRaw();source=src;settings=s;settings.pivots??={};settings.masks??={};undoStack=[];n=p.n;title=p.title;dir=p.dir;motion=p.motion;views=imgs;frame=0;refresh();paintMode(false)})
+}))
+on('export',()=>{
+ let full=views.every(Boolean)
+ $('all').disabled=$('neutral').disabled=!full
+ $('info').textContent=full?'Lignes de S à SO en passant par E et N. Les huit colonnes suivent le mouvement « '+moves[motion]+' » à '+settings.fps+' images par seconde.':'Les huit directions sont nécessaires pour exporter une planche complète. Tu peux déjà exporter la vue actuelle.'
+ $('resolution').replaceChildren()
+ for(let w of new Set([n,32,48,64,96,128,256]))$('resolution').add(new Option(w+' × '+w+' px'+(n===w?' · natif':''),w))
+ $('out').showModal()
+})
+for(let id of ['all','single','neutral','still'])on(id,()=>{
+ let w=+$('resolution').value,rows=id==='all'?8:1,cols=id==='still'?1:8,c=canvas(cols*w,rows*w),g=ctx(c)
+ for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+ let v=id==='neutral'?views[x]:render(id==='all'?y:dir,id==='still'?frame:x)
+ g.drawImage(v,x*w,y*w,w,w)
+ }
+ c.toBlob(b=>download(b,title+'-'+(id==='neutral'?'directions':moves[motion]+'-'+id)+'-'+w+'.png'));$('out').close()
+})
+// Initial proportions for a new sheet. Look for the neck-to-shoulder
+// expansion in front and back views, then the end of the sleeves.
+function fitBody(inputs){
+ let spans=[]
+ for(let d of [0,4]){
+  let img=inputs[d],a=bounds(img),data=ctx(img).getImageData(0,0,img.width,img.height).data
+  let widths=range(a.h).map(j=>{
+   let x0=img.width,x1=-1
+   for(let x=0;x<img.width;x++)if(data[((a.t+j)*img.width+x)*4+3]>100){x0=Math.min(x,x0);x1=x}
+   return Math.max(0,x1-x0+1)
+  })
+  let best=(from,to,sign,fallback)=>{
+   let height=fallback,score=.09
+   for(let y=Math.ceil(from*a.h);y<=to*a.h;y++){
+    let diff=sign*(widths[y]-widths[y-1])/a.w
+    if(diff>score){score=diff;height=y/a.h}
+   }
+   return height
+  }
+  let shoulder=best(.28,.59,1,.48),hip=best(Math.max(.58,shoulder+.15),.85,-1,.74)
+  spans.push([shoulder,hip])
+ }
+ let s=defaults()
+ s.shoulder=Math.round((spans[0][0]+spans[1][0])*50)
+ s.hip=Math.round((spans[0][1]+spans[1][1])*25+36)
+ return s
+}
+let proposal,estimateLocal,localDrafts,localColor,localView,localRear,localPause,localHistory=[],lastDot
+function swatches(id,active,choose){
+ let colors=new Map()
+ for(const v of estimateLocal.data)if(v>>>24)colors.set(v,(colors.get(v)||0)+1)
+ $(id).replaceChildren()
+ for(const [color] of [...colors].sort((a,b)=>b[1]-a[1]).slice(0,48)){
+  let b=document.createElement('button'),c=new Uint8ClampedArray(new Uint32Array([color]).buffer)
+  b.style.background='rgb('+c[0]+','+c[1]+','+c[2]+')'
+  b.title=b.style.background;b.classList.toggle('active',active===color)
+  b.onclick=()=>choose(color)
+  $(id).append(b)
+ }
+}
+function selectRear(c){
+ localRear=c
+ swatches('rearPalette',c,selectRear)
+ previewLocal()
+}
+function selectInk(c){
+ localColor=c
+ swatches('inkPalette',c,selectInk)
+ $('rubberLocal').classList.toggle('active',!c)
+}
+function previewLocal(){
+ $('depthOut').textContent=$('depthLocal').value+' %'
+ $('headOut').textContent=$('headLocal').value+' %'
+ $('reliefOut').textContent=$('reliefLocal').value+' %'
+ $('reachLocal').disabled=!$('gearLocal').checked
+ $('reachOut').textContent=$('reachLocal').disabled?'—':$('reachLocal').value+' %'
+ proposal=window.frontAI.synthesize(estimateLocal,{guides:$('projectLocal').checked?localDrafts:{},relief:+$('reliefLocal').value/100,reach:+$('reachLocal').value/100,neck:+$('headLocal').value/100,depth:+$('depthLocal').value/100,accessory:$('gearLocal').checked,rear:localRear})
+ proposal[0]=views[0]
+ for(let i=0;i<8;i++){
+  const b=$('draft'+i)
+  paint(b.firstChild,localDrafts[i]||proposal[i])
+  b.lastChild.textContent=short[i]+(i===0?' · Original':localDrafts[i]?' · Protégée':'')
+  b.classList.toggle('active',!!localDrafts[i])
+ }
+}
+function editDraft(i){
+ if(!i)return
+ localView=i;localHistory=[];lastDot=null
+ $('localLayout').hidden=$('localFooter').hidden=true
+ $('paintBox').hidden=false
+ $('paintTitle').textContent=directions[i]
+ paint($('paintSurface'),localDrafts[i]||proposal[i])
+ selectInk(localColor)
+}
+for(const i of order){
+ if(i<0){$('localGrid').insertAdjacentHTML('beforeend','<div id=centerLocal><div><strong>8 vues</strong><small>IA locale</small></div></div>');continue}
+ const b=document.createElement('button')
+ b.id='draft'+i;b.append(canvas(32),document.createElement('small'));b.onclick=()=>editDraft(i)
+ if(!i)b.title='Face originale conservée'
+ $('localGrid').append(b)
+}
+function dab(e,start){
+ const cv=$('paintSurface'),r=cv.getBoundingClientRect(),width=Math.min(r.width,r.height)
+ const x=Math.floor((e.clientX-r.left-(r.width-width)/2)*n/width),y=Math.floor((e.clientY-r.top-(r.height-width)/2)*n/width)
+ if(x<0||y<0||x>=n||y>=n)return
+ let g=ctx(cv)
+ if(start&&e.button===2){selectInk(new Uint32Array(g.getImageData(x,y,1,1).data.buffer)[0]);return}
+ if(start){localHistory.push(g.getImageData(0,0,n,n));if(localHistory.length>24)localHistory.shift();cv.setPointerCapture(e.pointerId)}
+ if(!cv.hasPointerCapture(e.pointerId))return
+ const [a,b]=lastDot||[x,y],steps=Math.max(Math.abs(x-a),Math.abs(y-b),1)
+ const ink=new ImageData(new Uint8ClampedArray(new Uint32Array([localColor]).buffer),1,1)
+ for(let j=1;j<=steps;j++)g.putImageData(ink,Math.round(a+(x-a)*j/steps),Math.round(b+(y-b)*j/steps))
+ lastDot=[x,y]
+}
+$('paintSurface').onpointerdown=e=>dab(e,true)
+$('paintSurface').onpointermove=e=>dab(e,false)
+$('paintSurface').onlostpointercapture=()=>lastDot=null
+$('paintSurface').oncontextmenu=e=>e.preventDefault()
+on('rubberLocal',()=>selectInk(0))
+on('undoLocal',()=>{if(localHistory.length)ctx($('paintSurface')).putImageData(localHistory.pop(),0,0)})
+function finishDraft(keep){
+ if(keep){
+  try{bounds($('paintSurface'))}catch(e){$('localError').textContent=e.message;return}
+  localDrafts[localView]=crop($('paintSurface'),0,0,n,n)
+ }else delete localDrafts[localView]
+ $('localError').textContent=''
+ $('localLayout').hidden=$('localFooter').hidden=false;$('paintBox').hidden=true;previewLocal()
+}
+on('doneLocal',()=>finishDraft(true));on('revertLocal',()=>finishDraft(false))
+for(let k of ['depthLocal','headLocal','gearLocal','reliefLocal','reachLocal','projectLocal'])$(k).oninput=previewLocal
+on('keepOld',()=>{for(let i=1;i<8;i++)if(views[i]&&!localDrafts[i])localDrafts[i]=views[i];previewLocal()})
+on('autoRear',()=>selectRear(null))
+on('localAI',()=>{
+ if(busy)return toast('Génération en cours.')
+ try{estimateLocal=window.frontAI.estimate(views[0])}catch(e){return toast(e.message)}
+ localDrafts={};localColor=estimateLocal.outline;$('projectLocal').checked=true
+ $('localLayout').hidden=$('localFooter').hidden=false;$('paintBox').hidden=true
+ $('keepOld').hidden=!views.slice(1).some(Boolean)
+ $('reliefLocal').value=Math.round(estimateLocal.relief*100);$('reachLocal').value=34
+ $('depthLocal').value=100;$('headLocal').value=Math.round(estimateLocal.neck*100);$('gearLocal').checked=true
+ $('localError').textContent='';selectRear(null)
+ localPause=[playing,spin];playing=spin=false;$('turnaround').showModal()
+})
+on('cancelLocal',()=>$('turnaround').close())
+$('turnaround').onclose=()=>{if(localPause)[playing,spin]=localPause;localPause=null;show()}
+function useLocal(launch){
+ const result=proposal.map((v,i)=>localDrafts[i]||v)
+ try{for(let img of result)bounds(img)}catch(e){$('localError').textContent=e.message;return}
+ const first=!views.slice(1).some(Boolean)
+ if(first){
+  const fit=fitBody(result)
+  settings.shoulder=fit.shoulder;settings.hip=fit.hip
+ }
+ for(let i=1;i<8;i++)if(result[i]!==views[i]){
+  delete settings.masks[i]
+  for(let k=0;k<4;k++)delete settings.pivots[[i,k]]
+ }
+ views=result;dir=frame=0;undoStack=[];localPause=null;spin=false;playing=true
+ $('turnaround').close();refresh()
+ if(launch)$('build3').click()
+}
+on('acceptLocal',()=>useLocal(false));on('goLocal',()=>useLocal(true))
+
+on('strip3',()=>choose('image/png',async file=>{
+ let image=await png(file),size=image.height
+ if(image.width!==8*size||size<8)throw Error('PNG attendu : 8 cases carrées sur une ligne, de S à SO.')
+ let input=range(8).map(i=>crop(image,size*i,0,size,size)),boxes=input.map(bounds)
+ let dim=Math.min(256,Math.max(32,size))
+ let height=Math.min(Math.floor(.80*dim),boxes[0].h)
+ let aligned=input.map(img=>normalize(img,dim,height))
+ let params=fitBody(aligned)
+ ask('Reconstruire les huit vues ?','Ordre attendu : S, SE, E, NE, N, NO, O, SO. Le projet en cours sera remplacé.',()=>{
+  clearRaw();source=input[0];views=aligned;n=dim
+  settings=params;cache=[];undoStack=[];dir=motion=frame=0
+  title=file.name.replace(/(-directions)?\.png$/i,'').slice(0,80)||'Sprite'
+  paintMode(false);refresh();$('build3').click()
+ },thumb(aligned[0]))
+}))
+
+on('build3',()=>{
+ if(!views.every(Boolean))return toast('Complète les huit directions avant la reconstruction.')
+ const resumePlaying=playing,resumeSpin=spin
+ const resume=()=>{playing=resumePlaying;spin=resumeSpin}
+ playing=spin=false
+ try{
+  window.openRig3D({views,rigs:views.map((v,i)=>cache[i]??=rig(v)),settings,n,title,motion,short,download,resume})
+ }catch(error){resume();console.error(error);toast('Reconstruction 3D impossible · '+error.message)}
+})
+refresh();size();requestAnimationFrame(loop)
+</script><!--3D--></body></html>

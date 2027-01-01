@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Clairière · Sprite Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101419;color:#eff8ed;font:14px system-ui;min-height:100dvh;display:grid;place-items:center}
+main{width:min(980px,96vw);padding:16px 0}header,footer,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-size:20px;margin:0 auto 0 0;letter-spacing:-.6px}h1 span{color:#92dfbe}small{color:#adbdc5;font-size:13px}canvas{image-rendering:pixelated;width:100%;display:block;touch-action:none;cursor:crosshair;border-radius:12px;background:#1a4939;outline:none}
+button,select{border:1px solid #39474a;border-radius:8px;color:#e3f6ed;background:#202c2f;padding:10px 14px;cursor:pointer;font:inherit}button:hover,button.active{background:#98e6c6;color:#102619}
+section{position:relative;margin:15px 0}.hud{background:#101b22df;padding:7px 12px;border-radius:8px;position:absolute;top:10px;left:10px;pointer-events:none;color:#f8eab9}
+#state{margin-left:auto;color:#9be0ca}footer{margin-top:14px;line-height:1.55}button:disabled,select:disabled{opacity:.5}
+@media(max-width:600px){button,select{padding:8px}main{padding:5px}h1{font-size:17px}.hud{font-size:11px;top:4px;left:4px}small{font-size:12px}}
+</style></head>
+<body><main><header><h1>Sprite <span>Studio</span>　·　Clairière</h1><select id=heroes aria-label="Personnage"></select><button id=restart>Recommencer</button></header>
+<section><canvas width=384 height=224 id=game tabindex=0 aria-label="Terrain de jeu"></canvas><div class=hud id=score></div></section>
+<div class=row><button id=fast>Courir</button><button id=jump>Sauter</button><select id=motions aria-label="Mouvement"></select><button id=gesture>Jouer le geste</button><span id=state></span></div>
+<footer><small>Ramasse les cinq cristaux. Déplace-toi avec les flèches, ZQSD ou en maintenant le doigt sur le terrain. Maj pour courir, Espace pour sauter, E pour jouer le geste.</small></footer>
+</main><script>
+const roster=__CAST__
+const $=id=>document.getElementById(id),cv=$('game'),g=cv.getContext('2d')
+g.imageSmoothingEnabled=false
+const bg=document.createElement('canvas');bg.width=384;bg.height=224
+const b=bg.getContext('2d')
+let seed=51
+function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+function rect(x,y,w,h,c){b.fillStyle=c;b.fillRect(Math.floor(x),Math.floor(y),w,h)}
+function oval(x,y,w,h,c){for(let j=-h;j<=h;j++){let l=Math.round(w*Math.sqrt(1-j*j/(h*h)));rect(x-l,y+j,l*2+1,1,c)}}
+for(let y=0;y<224;y++)for(let x=0;x<384;x++){
+ let path=Math.abs(y-115-23*Math.sin(x/54))<19+3*Math.sin(x/19)+rnd()*3||Math.abs(x-191-16*Math.sin(y/38))<16+rnd()*3
+ let shade=Math.sin(x/17)+Math.sin(y/12)+Math.cos((x-y)/17)+rnd()*.45
+ rect(x,y,1,1,path?(shade>1?'#ba996e':'#ac8963'):(shade>1?'#629c61':shade<-.65?'#47835a':'#53915a'))
+}
+for(let i=0;i<1900;i++){
+ let x=rnd()*384,y=rnd()*224
+ if(Math.abs(y-115-23*Math.sin(x/54))<20||Math.abs(x-191-16*Math.sin(y/38))<17){
+ rect(x,y,1+Math.floor(rnd()*4),1,rnd()>.5?'#8f7658':'#d2b37c')
+ }else{
+ rect(x,y,2,1,'#366d50');rect(x+1,y-1,1,1,'#86bb66')
+ if(i%11===0){rect(x,y-2,2,2,i%3?'#ffe9a1':'#dfa8ee');rect(x+1,y-2,1,1,'#fcfff0')}
+ }
+}
+function pine(x,y){
+ oval(x,y,17,5,'#305f49');rect(x-3,y-18,7,18,'#463c39');rect(x-2,y-14,3,13,'#93644a')
+ for(let j=0;j<3;j++){
+  let h=y-11-j*10,w=17-j*3
+  for(let k=0;k<16;k++){
+   let l=Math.floor(w*(1-k/16))
+   rect(x-l,h-k,2*l+1,3,'#183e38')
+   rect(x-l+1,h-k-1,Math.max(1,2*l-1),2,j===2?'#2d8056':'#21614a')
+   rect(x-l+1,h-k-1,l,2,j===2?'#65ae60':'#39915a')
+  }
+ }
+}
+for(let i=-1;i<20;i++)pine(i*21+Math.floor(rnd()*10),14+Math.floor(rnd()*21))
+for(let y=30;y<=238;y+=22){pine(4+rnd()*9,y);pine(370+rnd()*12,y+5)}
+for(let i=0;i<18;i++)pine(i*23,246+Math.floor(rnd()*14))
+for(const [x,y] of [[43,60],[341,75],[46,189],[330,190]]){
+ oval(x,y,17,4,'#326e50');oval(x,y-4,12,8,'#47555a');oval(x-2,y-7,10,6,'#7f9093');oval(x-3,y-10,6,3,'#aab5ac')
+}
+const keys=new Set()
+let target,who,player,shots=[],crystals=[],now=0,last=0,mode=2,start=0,trigger=null,fast=false
+function reset(){
+ player={x:192,y:132,d:0};crystals=[[85,75],[200,51],[307,95],[119,177],[268,174]]
+ target=trigger=null;keys.clear();mode=2;start=now
+}
+roster.forEach(r=>$('heroes').add(new Option(r.name)))
+function select(){
+ who=roster[$('heroes').selectedIndex]
+ shots=who.images.map(url=>{let img=new Image();img.src=url;return img})
+ $('motions').replaceChildren(...who.moves.slice(4).map(s=>new Option(s)))
+ $('gesture').hidden=$('motions').hidden=shots.length===4
+ trigger=null;mode=2;cv.focus()
+}
+$('heroes').onchange=select;$('restart').onclick=reset
+function act(i){if(i>=shots.length)return;trigger=i;start=now;mode=i;cv.focus()}
+$('jump').onclick=()=>act(3);$('gesture').onclick=()=>act(4+$('motions').selectedIndex)
+$('fast').onclick=()=>{fast=!fast;$('fast').classList.toggle('active',fast);cv.focus()}
+onkeydown=e=>{
+ if(e.target.tagName==='SELECT'||e.target.tagName==='BUTTON')return
+ let k=e.key.toLowerCase();keys.add(k)
+ if(k.startsWith('arrow')||k===' ')e.preventDefault()
+ if(!e.repeat&&k===' ')act(3)
+ if(!e.repeat&&k==='e')act(4+$('motions').selectedIndex)
+}
+onkeyup=e=>keys.delete(e.key.toLowerCase())
+onblur=()=>{keys.clear();target=null}
+function point(e){let r=cv.getBoundingClientRect();target=[(e.clientX-r.left)*384/r.width,(e.clientY-r.top)*224/r.height]}
+cv.onpointerdown=e=>{cv.focus();cv.setPointerCapture(e.pointerId);point(e)}
+cv.onpointermove=e=>{if(target)point(e)}
+cv.onpointerup=cv.onpointercancel=()=>target=null
+function loop(t){
+ now=t;let dt=Math.min(.05,(t-last)/1000);last=t
+ let x=Number(keys.has('arrowright')||keys.has('d'))-Number(keys.has('arrowleft')||keys.has('q')||keys.has('a'))
+ let y=Number(keys.has('arrowdown')||keys.has('s'))-Number(keys.has('arrowup')||keys.has('z')||keys.has('w'))
+ if(target){x=target[0]-player.x;y=target[1]-player.y;if(Math.hypot(x,y)<4)x=y=0}
+ const length=Math.hypot(x,y),run=fast||keys.has('shift')
+ if(trigger!==null&&(t-start)*who.fps>=8000)trigger=null
+ if(length&&!(trigger>=4)){
+  let speed=(run?91:48)*dt/length
+  player.x=Math.max(29,Math.min(354,player.x+x*speed));player.y=Math.max(48,Math.min(203,player.y+y*speed))
+  player.d=(Math.round(Math.atan2(x,y)*4/Math.PI)+8)%8
+ }
+ let next=trigger??(length?run?1:0:2)
+ if(mode!==next){mode=next;start=t}
+ const row=player.d,f=Math.floor((t-start)*who.fps/1000)%8
+ g.drawImage(bg,0,0)
+ crystals=crystals.filter(([x,y])=>Math.hypot(x-player.x,y-player.y)>13)
+ for(const [x,y] of crystals){
+  g.fillStyle='#417259';g.fillRect(x-4,y,9,2)
+  for(let k=-6;k<=6;k++){
+   const l=4-Math.floor(Math.abs(k)*.68)
+   g.fillStyle='#382f5d';g.fillRect(x-l-1,y-12+k+Math.round(Math.sin(t/300+x)),2*l+3,2)
+   g.fillStyle=k<-2?'#d7c8ff':k<2?'#b18dfe':'#8661e3';g.fillRect(x-l,y-12+k+Math.round(Math.sin(t/300+x)),2*l+1,1)
+  }
+ }
+ const px=Math.round(player.x),py=Math.round(player.y)
+ g.fillStyle='#22363869';g.fillRect(px-9,py-2,18,4);g.fillRect(px-6,py-3,12,6)
+ const img=shots[mode],w=img.naturalWidth/8
+ if(w)g.drawImage(img,f*w,row*w,w,w,px-w/2,py-w+Math.floor(w*.10),w,w)
+ $('state').textContent=who.moves[mode]+' · '+['S','SE','E','NE','N','NO','O','SO'][row]
+ $('score').textContent=crystals.length?'◆  '+(5-crystals.length)+' / 5':'◆  Tous les cristaux sont réunis !'
+ requestAnimationFrame(loop)
+}
+reset();select();requestAnimationFrame(loop)
+</script></body></html>

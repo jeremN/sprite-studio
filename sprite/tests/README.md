@@ -1,0 +1,33 @@
+Depuis le dossier sprite, reconstruis le HTML avec `node build.cjs` après installation des dépendances du dossier parent via `npm ci`. Les sources de l’interface sont dans template.html et panel.html, le moteur dans reconstruct.js, pose-ai.js, pixel-surface.js et stage3.js.
+
+Avec Pillow, Playwright et Chromium, lance `python tests/test_studio.py`. Le test importe les deux planches sans projet, vérifie les corrections et les exports, puis inspecte les cases des PNG. Le chemin temporaire des sorties est indiqué au démarrage.
+
+Pour tester les modèles dans Blender 4.3, remplace DOSSIER dans `blender -b --factory-startup --python-exit-code 1 --python tests/blender_validate.py -- DOSSIER` par le chemin contenant Nox.glb et Chevalier.glb. Le test vérifie les os, les animations, le déplacement de sommets et le raccord des boucles.
+
+Pour recalculer les poids du réseau local, exécute `python train_pose.py` avec NumPy et scikit-learn puis `node build.cjs`. La graine du générateur synthétique est 116. Le jeu de contrôle de 2 000 silhouettes n'intervient ni dans l’ajustement ni dans l’arrêt anticipé. Les sorties suivent cet ordre : hauteur des épaules, des coudes, des poignets, des hanches et des genoux depuis le haut, puis demi-écart des bras et des jambes. Les métriques sont enregistrées dans pose-model.json.
+
+Les tests Chromium importent Salut sur Nox, enregistrent le mouvement et le transfèrent au chevalier. Le contrôle Blender attend donc cinq animations dans ces fichiers.
+
+## Génération depuis la face
+
+- Lance `python tests/test_front.py` pour charger le contenu de studio.html en mémoire dans Chromium et contrôler les retouches, les protections et l’absence de requête HTTP.
+- Lance `python tests/test_studio.py --front` pour tester le parcours complet depuis chaque PNG de face jusqu’au GLB et à la démo. Le contrôle Blender s’applique aussi à ces exports.
+- Lance `python tests/check_views.py DOSSIER` sur les sorties de l’un de ces tests. Le script vérifie la face pixel par pixel, la palette et les huit cases distinctes. Il mesure le rapport intersection sur union des silhouettes des sept nouvelles vues avec les références après alignement des boîtes et translation résiduelle de deux pixels au maximum par axe. Cette mesure ignore la couleur et les détails internes.
+- Lance `python train_front.py` puis `node build.cjs` pour reconstruire le modèle depuis les données synthétiques. Le réseau utilise 20 480 profils pour l’apprentissage et la validation interne. Les erreurs sur 2 500 autres profils sont enregistrées dans front-model.json. Les exemples du studio ne servent pas à entraîner le réseau.
+
+## Rotation et mouvement
+
+Lance `python tests/test_angles.py` pour ouvrir le studio en mémoire sans serveur et vérifier les quatre exports animés à 32 directions des deux planches de référence. Le test vérifie la palette, les dimensions, le mouvement dans chaque direction et les bords des 2 048 cases. Les deux variantes de test_studio.py exercent aussi la lecture interpolée, les trois modes en pixels et la rotation neutre sur 32 angles. Le test Blender attend un accessoire relié au bassin pour Nox avec des poids non nuls, et un squelette humain à 16 os pour le chevalier.
+
+Pour recréer l’aperçu autonome depuis les PNG du test à 32 directions, lance `node rotation.cjs DOSSIER` puis `python tests/test_rotation.py DOSSIER/Rotation.html`. Le dossier de sortie du test test_angles.py est affiché dès le lancement.
+
+## Visibilité et comparaison
+
+Lance `python tests/test_angles.py` puis `python tests/test_angles.py --front`. Le premier test utilise les huit dessins et le second génère les directions depuis la face. Note les deux dossiers de sortie. Chacun comprend aussi les exports natifs pour les cinq gestes et une démo par personnage.
+
+- `node rotation.cjs DOSSIER_VUES DOSSIER_FACE` construit un comparateur synchronisé dans le premier dossier. Vérifie-le avec `python tests/test_rotation.py DOSSIER_VUES/Rotation.html`.
+- `python tests/continuity.py DOSSIER_VUES DOSSIER_FACE` utilise NumPy, Pillow et SciPy. Pour chaque pose, le script calcule la proportion de pixels RGBA modifiés entre deux angles successifs dans l’union des silhouettes. Le passage de la dernière direction à la première est inclus. Cette mesure peut aussi augmenter lors d’un changement légitime de profil. Le script compte les cases ayant plusieurs composantes connexes avec les diagonales. Il faut interpréter ce dernier indicateur selon le dessin, car un objet séparé peut être intentionnel.
+
+Les tests de profils contrôlent les valeurs initiales du museau et la réversibilité des deux curseurs. Le calcul de similarité donne aussi la moyenne des deux profils E et O. Ces deux personnages ont servi aux ajustements du moteur. Ces résultats ne mesurent donc pas la précision générale sur des personnages inconnus. Le test `python tests/test_angles.py --front` enregistre aussi les projets, les squelettes et les GLB à valider avec Blender.
+
+Le compteur `isolated color changes` dénombre, aux angles intermédiaires, les pixels opaques dont la couleur diffère de celles des deux angles voisins alors que ceux-ci affichent exactement la même couleur au même emplacement. Il s’agit d’un indicateur de clignotement potentiel. Un détail légitime qui traverse un pixel peut aussi être compté. Le test `test_front.py` vérifie la projection des couleurs du dos et des deux profils sur leurs diagonales respectives, ainsi que la désactivation de cette projection.

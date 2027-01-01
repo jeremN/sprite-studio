@@ -1,0 +1,65 @@
+<style>
+#volume{padding:0;width:min(1240px,96vw);max-width:96vw;height:min(890px,94dvh);max-height:94dvh;background:#17171f}
+#volume aside{scrollbar-gutter:stable}#volume[open]{display:flex;flex-direction:column}
+#volume header{height:60px;flex-shrink:0}
+#volume h2{margin:0;font-size:16px}
+#volume .layout{display:grid;grid-template-columns:1fr 278px;min-height:0;flex:1}
+#volume .main3{display:flex;flex-direction:column;min-width:0}
+#viewport{flex:1;min-height:0;position:relative;background:radial-gradient(ellipse,#39354d,#1d1d2b)}
+#duo3{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#view3{position:absolute;width:100%;height:100%;image-rendering:auto;touch-action:none}
+#volume aside{border-left:var(--line);border-right:none;padding:17px}
+#volume .row{gap:7px}
+#volume select{max-width:100%}#volume .toolbar select,#volume .timeline select{width:auto}#volume .timeline button{flex-shrink:0}#volume .timeline select{flex-shrink:0}#volume .timeline .grow{min-width:0}#volume #poseAI,#volume #texture3{width:auto;accent-color:#c1abff;vertical-align:middle}
+#volume button{font-size:13px}
+#volume .toolbar{pointer-events:none;flex-wrap:wrap}
+#volume .toolbar>*{pointer-events:auto}
+#volume .timeline{padding:12px}
+#source3{position:absolute;bottom:15px;left:15px;width:110px;text-align:center;padding:6px;border-radius:10px;background:#171721b3;pointer-events:none}
+#source3 canvas{width:100%;max-height:100px;object-fit:contain}
+#quality{position:absolute;right:14px;bottom:14px;pointer-events:none}
+#views3,#frames3{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:8px}
+#frames3 button,#views3 button{padding:6px 2px;position:relative}
+#frames3 button.edited:after{content:"◆";color:#ddc8ff;font-size:8px;position:absolute;right:4px;top:3px}
+#volume #edit3{background:#36304a;margin:0}#volume #hint3{font-size:12px;color:#c3bdd5}
+#volume #change3{color:#ffcb98;white-space:normal}
+#volume label{margin:9px 0 2px}
+#volume hr{margin:15px -17px}
+#volume .download{width:100%;margin-top:7px}
+@media(max-width:800px){#volume .layout{display:block;overflow:auto}#volume .main3{height:69dvh;min-height:450px}#volume .toolbar{left:6px;top:6px;gap:4px}#volume .toolbar>*{padding:6px 7px}#source3{width:70px}#volume header{padding:0 10px}#volume .desktop{display:none}#quality{font-size:10px}#volume aside{overflow:visible}}
+#pair3{position:absolute;left:12px;bottom:12px;background:#14141ff0;border:1px solid #554f6a;border-radius:12px;display:grid;grid-template-columns:1fr 1fr;width:min(38%,310px);padding:8px;text-align:center;color:#e0d9fa;font-size:12px;pointer-events:none}
+#pair3 canvas{width:100%;image-rendering:pixelated}#compareLabel{grid-column:span 2}
+#volume #faithful3{border-color:#68cbb8;color:#8ce5c8}
+#volume .timeline .row{flex-wrap:wrap}#volume #createMotion{margin-top:8px}#volume #newName{flex:1}#volume #deleteMotion{color:#ffb1b1}#volume #action3{max-width:175px}
+</style>
+<dialog id=volume>
+<header><h2>Squelette 3D</h2><small id=model3 class=desktop></small><div class=grow></div><button id=project3 title="Enregistrer le projet avec les poses 3D">Enregistrer</button><button id=close3>Retour 2D</button></header>
+<div class=layout>
+<div class=main3>
+<div id=viewport><canvas id=view3></canvas><canvas id=duo3 hidden></canvas>
+<div class=toolbar><select id=display3 aria-label="Affichage"><option>Volume + os</option><option>Volume</option><option>Os seuls</option><option>Pixels + repères</option><option>Original + animé</option><option>8 directions</option></select><button id=rest3>Pose neutre</button><button id=compare3>Comparer</button><button id=turn3>Rotation</button><div class=grow></div><button id=center3>Recentrer</button></div>
+<div id=source3><canvas id=ref3></canvas><small id=label3></small></div>
+<div id=pair3 hidden><div><canvas id=original3></canvas>Source</div><div><canvas id=animated3></canvas>Animation</div><small id=compareLabel></small></div>
+<span id=quality class=badge></span></div>
+<div class=timeline><div class=row><button class=accent id=run3>Pause</button><button id=smooth3 title="Interpoler les poses entre les images">Fluide</button><select id=action3 aria-label="Mouvement"></select><div class=grow></div><button id=new3 title="Créer un mouvement">＋ Créer</button><button id=readMotion title="Importer un mouvement">Importer</button><input id=motionFile type=file accept=".json" hidden><select id=speed3 aria-label="Cadence"></select></div><div id=createMotion class=row hidden><input id=newName maxlength=30 placeholder="Nom du mouvement"><button id=makeMotion>Créer une boucle</button></div><div id=frames3></div></div>
+</div>
+<aside><h2>Vues de référence</h2><div id=views3></div><p id=score3></p><label><input id=poseAI type=checkbox checked> Estimation anatomique par IA</label><label><input id=texture3 type=checkbox checked> Projeter les couleurs de chaque vue</label><small>Pour l’aperçu et les PNG. Décoche pour voir les couleurs fixes du GLB.</small><hr>
+<select id=edit3 class=wide aria-label="Mode de correction"><option>Pose de l’image</option><option>Position des articulations</option></select>
+<select id=joint3 class=wide aria-label="Os"></select>
+<label><span id=axisX>Flexion X</span> <output id=xVal></output></label><input id=x3 type=range min=-120 max=120>
+<label><span id=axisY>Rotation Y</span> <output id=yVal></output></label><input id=y3 type=range min=-120 max=120>
+<label><span id=axisZ>Inclinaison Z</span> <output id=zVal></output></label><input id=z3 type=range min=-120 max=120>
+<button class=wide id=key3 hidden>◆ Poser une clé</button>
+<p id=motionHelp hidden>Fixe au moins deux poses par os. Les images intermédiaires sont calculées en boucle.</p>
+<button id=reset3 class=wide>Réinitialiser cet os</button>
+<p id=scope3>Chaque correction s’applique aux huit directions du mouvement.</p><hr>
+<h2>Exporter</h2>
+<button class=download id=playGame>Démo jouable · HTML</button><button class="download accent" id=glb3>Modèle animé · GLB</button>
+<button class=download id=faithful3>Animation · palette d’origine</button><button class=download id=pixels3>Pixel art · 8 × 8</button>
+<button class=download id=sprites3>Animation 8 × 8 · PNG</button>
+<button class=download id=motionSheet3>Animation · 32 directions</button><button class=download id=spinSheet3>Rotation · 32 angles PNG</button><button class=download id=turnSheet3>24 vues neutres · PNG</button>
+<button class=download id=shareMotion hidden>Enregistrer le mouvement</button><button class=download id=deleteMotion hidden>Supprimer le mouvement</button>
+<button class=download id=json3>Squelette · JSON</button>
+<p id=change3 role=status></p>
+</aside></div>
+</dialog>

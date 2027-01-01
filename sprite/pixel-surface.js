@@ -1,0 +1,293 @@
+import * as T from 'three'
+
+// A single pixel or adjacent pair with no other neighbor in eight
+// directions. Preserve these features if the source itself contains any.
+function speck(alpha,w,k){
+ function onlyNeighbor(i){
+  let found=-1
+  const x=i%w,y=Math.floor(i/w)
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+   if((!dx&&!dy)||x+dx<0||x+dx>=w||y+dy<0||y+dy>=w)continue
+   const j=i+dy*w+dx
+   if(!alpha[j])continue
+   if(found!==-1)return -2
+   found=j
+  }
+  return found
+ }
+ const next=onlyNeighbor(k)
+ return next===-1||(next>=0&&onlyNeighbor(next)===k)
+}
+
+// Label eight-connected islands, including diagonal joins on pixel outlines.
+// Only repair one-pixel seams on drawings that originally had no islands.
+function islands(pixels,w,repair=false){
+ const ids=new Uint32Array(pixels.length),stack=[]
+ let count=0
+ for(let k=0;k<pixels.length;k++){
+  if(!pixels[k]||ids[k])continue
+  if(!repair&&count)return false
+  ids[k]=++count
+  stack.push(k)
+  while(stack.length){
+   const i=stack.pop(),x=i%w
+   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+    const j=i+dy*w+dx
+    if(x+dx<0||x+dx>=w||!pixels[j]||ids[j])continue
+    ids[j]=count;stack.push(j)
+   }
+  }
+ }
+ if(!repair||count<2)return true
+ const parent=Array.from({length:count+1},(_,i)=>i)
+ function root(i){
+  while(parent[i]!==i)i=parent[i]
+  return i
+ }
+ // Join one facing pair per split. Never fill a gap within the same
+ // connected outline, such as the space between the two legs.
+ for(let k=0;k<ids.length;k++){
+  if(!ids[k])continue
+  for(const step of [1,w]){
+   if(step===1&&k%w>=w-2)continue
+   const other=k+2*step
+   if(!ids[other]||ids[k]===ids[other])continue
+   const a=root(ids[k]),b=root(ids[other])
+   if(a===b)continue
+   pixels[k+step]=pixels[k]
+   parent[b]=a
+   if(--count===1)return true
+  }
+ }
+ return false
+}
+
+// Backproject the reference pixels onto the first visible cells of the
+// reconstructed surface. A surfel stores a 3D bind position and its skin.
+export function makeSurface(cells,observations,height,scale,skin){
+ const cache=[],maps=[]
+ // The wrist, elbow and shoulder may share texture. Never copy a hand
+ // onto the trunk, or a rear attachment onto an arm.
+ const region=bone=>bone<3?0:bone===3?1:2+Math.floor((bone-4)/3)
+ function visibility(index){
+  if(maps[index])return maps[index]
+  const o=observations[index],n=Math.sqrt(o.data.length/4)
+  const rays=Array(n*n).fill(null)
+  for(const v of cells.values()){
+   const u=(v.x+.5)*o.c+(v.z+.5)*o.s
+   const depth=(v.z+.5)*o.c-(v.x+.5)*o.s
+   const x=Math.floor(o.center+u*o.factor),y=Math.floor(o.bottom-(v.y+.5)*o.factor)
+   if(x<0||x>=n||y<0||y>=n)continue
+   const k=y*n+x
+   if(!rays[k]||rays[k].depth<depth)rays[k]={depth,bone:v.bone}
+  }
+  return maps[index]={rays,colors:new Uint32Array(o.data.buffer,o.data.byteOffset,n*n)}
+ }
+ // Find an observation where the hidden surface is actually exposed.
+ // Prefer nearby cameras, then the least depth discrepancy in voxel units.
+ function recover(p,bone,index,n){
+  let best=Infinity,ink
+  const group=region(bone)
+  for(let offset of [1,-1,2,-2,3,-3,4,0]){
+   const j=(index+offset+8)%8,o=observations[j]
+   const {rays,colors}=visibility(j)
+   const x=Math.floor(o.center+(p.x*o.c+p.z*o.s)*o.factor)
+   const y=Math.floor(o.bottom-p.y*o.factor)
+   const depth=p.z*o.c-p.x*o.s
+   if(y<0||y>=n)continue
+   for(let dx=-2;dx<=2;dx++){
+    if(x+dx<0||x+dx>=n)continue
+    const k=y*n+x+dx,r=rays[k]
+    if(!r||region(r.bone)!==group||o.data[k*4+3]<120)continue
+    const score=Math.abs(r.depth-depth)+Math.abs(offset)*.45+Math.abs(dx)*1.6
+    if(score<best){best=score;ink=colors[k]}
+   }
+  }
+  return ink
+ }
+ return function surface(index){
+  if(cache[index])return cache[index]
+  const o=observations[index],n=Math.sqrt(o.data.length/4),cloud=[]
+  const {rays}=visibility(index)
+  function lookup(x,y){
+   const radius=Math.ceil(o.factor*3)
+   for(let r=0;r<=radius;r++){
+    let best=null,dist=Infinity
+    for(let i=Math.max(0,y-r);i<=Math.min(y+r,n-1);i++)for(let j=Math.max(0,x-r);j<=Math.min(x+r,n-1);j++){
+     const ray=rays[i*n+j],d=2*(i-y)**2+(j-x)**2
+     if(ray&&d<dist){best=ray;dist=d}
+    }
+    if(best)return best
+   }
+   return {depth:0,bone:y<o.bottom-o.factor*height*.55?3:1}
+  }
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+   const k=y*n+x
+   if(o.data[4*k+3]<120)continue
+   const {depth,bone}=lookup(x,y)
+   const u=(x+.5-o.center)/o.factor,v=(o.bottom-y-.5)/o.factor
+   const p=new T.Vector3(o.c*u-o.s*depth,v,o.s*u+o.c*depth).multiplyScalar(scale)
+   const [a,b,t]=skin([p.x/scale,v,p.z/scale],bone)
+   cloud.push({p,a,b,t,color:k*4})
+  }
+  // Keep the closest layer behind the visible limb for disocclusion.
+  const hidden=new Map()
+  for(const v of cells.values()){
+   const u=(v.x+.5)*o.c+(v.z+.5)*o.s,z=(v.z+.5)*o.c-(v.x+.5)*o.s
+   const x=Math.floor(o.center+u*o.factor),y=Math.floor(o.bottom-(v.y+.5)*o.factor)
+   const k=y*n+x
+   if(x<0||x>=n||y<0||y>=n||!rays[k]||o.data[k*4+3]<120)continue
+   const id=k*32+v.bone
+   if(region(v.bone)===region(rays[k].bone)||z<=(hidden.get(id)?.depth??-Infinity))continue
+   const p=new T.Vector3(v.x+.5,v.y+.5,v.z+.5)
+   const [a,b,t]=skin(p.toArray(),v.bone)
+   hidden.set(id,{p:p.multiplyScalar(scale),a,b,t,color:k*4,depth:z,bone:v.bone,hidden:true})
+  }
+  for(const layer of hidden.values()){
+   const ink=recover(layer.p.clone().divideScalar(scale),layer.bone,index,n)
+   if(ink!==undefined){layer.ink=ink;cloud.push(layer)}
+  }
+  const mask=new Uint8Array(n*n)
+  for(let i=0;i<mask.length;i++)mask[i]=o.data[4*i+3]>=120
+  const preserve=mask.some((a,i)=>a&&speck(mask,n,i))
+  return cache[index]={cloud,o,n,preserve,connected:islands(mask,n)}
+ }
+}
+
+// Reproject the animated samples using a depth buffer. Snap small head
+// rotations to a whole-pixel translation so a single eye cannot flicker.
+// Render neighboring azimuths at the same pose. Where both agree and
+// their color is already present locally, suppress a one-heading glitch.
+// Never change alpha, invent intermediate colors or touch an anchor.
+function stabilize(frame,left,right){
+ const w=frame.width,src=new Uint32Array(frame.data.buffer)
+ const a=new Uint32Array(left.data.buffer),b=new Uint32Array(right.data.buffer)
+ const data=frame.data.slice(),out=new Uint32Array(data.buffer)
+ for(let y=1;y<w-1;y++)for(let x=1;x<w-1;x++){
+  const i=y*w+x,color=a[i]
+  if(!src[i]||!color||color!==b[i]||color===src[i])continue
+  const support=+(src[i-1]===color)+(src[i+1]===color)+(src[i-w]===color)+(src[i+w]===color)
+  if(support>=2)out[i]=color
+ }
+ return new ImageData(data,w,w)
+}
+export function renderRing(model,pad,neutral){
+ const frames=Array.from({length:32},(_,i)=>raw(model,Math.round(i/4)%8,pad,neutral,8+i/4))
+ return frames.map((f,i)=>i%4?stabilize(f,frames[(i+31)%32],frames[(i+1)%32]):f)
+}
+export function renderPixels(model,index,pad=0,neutral=false,angle=index){
+ const frame=raw(model,index,pad,neutral,angle)
+ if(Number.isInteger(angle))return frame
+ const neighbor=t=>raw(model,Math.round(t)%8,pad,neutral,t)
+ return stabilize(frame,neighbor(angle+8-.25),neighbor(angle+8+.25))
+}
+function raw(model,index,pad,neutral,angle){
+ const {cloud,o,n,preserve,connected}=model.surface(index)
+ const matrices=model.bones.map((bone,i)=>new T.Matrix4().multiplyMatrices(bone.matrixWorld,model.mesh.skeleton.boneInverses[i]))
+ const turning=angle!==index
+ const cos=turning?Math.cos(angle*Math.PI/4):o.c,sin=turning?Math.sin(angle*Math.PI/4):o.s
+ // Register in whole pixels. A half-pixel translation duplicates one
+ // contour column when the source head has an odd pixel width.
+ const origin=turning?o.center+Math.round(n/2-o.center):o.center
+ const px=o.factor/model.scale
+ const p=new T.Vector3(),q=new T.Vector3()
+ const head=model.joints[3].pos.clone().multiplyScalar(model.scale)
+ const offset=head.clone().applyMatrix4(matrices[3]).sub(head)
+ const lock=new T.Quaternion().setFromRotationMatrix(matrices[3]).angleTo(new T.Quaternion())<.29
+ const w=n+2*pad
+ const data=new Uint8ClampedArray(w*w*4),priority=new Float32Array(w*w).fill(-Infinity)
+ const pixels=new Uint32Array(data.buffer)
+ const locations=new Int32Array(n*n).fill(-1)
+ if(neutral&&Number.isInteger(angle)){
+  const src=new Uint32Array(o.data.buffer,o.data.byteOffset,n*n)
+  const dx=pad+Math.round(origin-o.center),dy=pad+(turning?Math.floor(n*.90)-o.bottom:0)
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+   if(x+dx>=0&&x+dx<w&&y+dy>=0&&y+dy<w)pixels[(y+dy)*w+x+dx]=src[y*n+x]
+  }
+  return new ImageData(data,w,w)
+ }
+ // Project adjacent source layers into the same camera. The secondary view
+ // supplies newly visible surfaces without averaging the palette.
+ function project(layer,penalty,secondary=false){
+ const colors=new Uint32Array(layer.o.data.buffer,layer.o.data.byteOffset,n*n)
+ for(let sample of layer.cloud){
+  const {a,b,t,color}=sample
+  if(sample.hidden&&neutral)continue
+  if(lock&&a===3)p.copy(sample.p).add(offset)
+  else{
+   p.copy(sample.p).applyMatrix4(matrices[a])
+   if(t>0)p.lerp(q.copy(sample.p).applyMatrix4(matrices[b]),t)
+  }
+  let u=(p.x*cos+p.z*sin)*px+origin-.5+pad
+  let v=(turning?Math.floor(n*.90):o.bottom)-p.y*px-.5+pad
+  if(lock&&a===3){
+   // Move the entire face on a common pixel grid. Preserve eye width even
+   // when the body is halfway between two pixel rows.
+   const tx=(offset.x*cos+offset.z*sin)*px
+   u+=Math.round(tx)-tx
+   v=Math.round(v)
+  }
+  const depth=(p.z*cos-p.x*sin)*px
+  if(!secondary&&!sample.hidden){
+   const x=Math.round(u),y=Math.round(v)
+   if(x>=0&&x<w&&y>=0&&y<w)locations[color/4]=y*w+x
+  }
+  // Small disks cover half-pixel gaps after bending. Prefer exact centers.
+  for(let y=Math.max(0,Math.floor(v));y<=Math.min(w-1,Math.ceil(v));y++){
+   for(let x=Math.max(0,Math.floor(u));x<=Math.min(w-1,Math.ceil(u));x++){
+    const d=(u-x)**2+(v-y)**2
+    if(d>.63)continue
+    const k=y*w+x
+    // Keep eyes, helmet edges and mouths from a single drawing. The
+    // second camera fills gaps but never alternates face pixels.
+    const extra=secondary&&a===3?100:0
+    const score=depth*(a===3?.16:.35)-d*4-penalty-extra-(sample.hidden?200:0)
+    if(score>priority[k]){
+     pixels[k]=(sample.ink??colors[color/4])|0xff000000
+     priority[k]=score
+    }
+   }
+  }
+ }
+ }
+ project({o,cloud},0)
+ let keepTiny=preserve,repair=connected
+ if(turning){
+  const delta=angle-Math.round(angle)
+  if(Math.abs(delta)>.001){
+   const other=model.surface((index+Math.sign(delta)+8)%8)
+   keepTiny ||= other.preserve
+   repair &&= other.connected
+   project(other,10*(.5-Math.abs(delta)),true)
+  }
+ }
+ // Close short cracks between neighboring texels. Only draw across
+ // a seam if both samples were opaque and the 3D deformation kept them
+ // within two screen pixels. Leave real gaps and separate objects alone.
+ const ink=new Uint32Array(o.data.buffer,o.data.byteOffset,n*n)
+ function join(i,j){
+  const first=locations[i],last=locations[j]
+  if(first<0||last<0)return
+  const dx=last%w-first%w,dy=Math.floor(last/w)-Math.floor(first/w)
+  if(Math.max(Math.abs(dx),Math.abs(dy))!==2)return
+  const mid=first+Math.round(dx/2)+w*Math.round(dy/2)
+  if(!pixels[mid])pixels[mid]=ink[i]|0xff000000
+ }
+ for(const sample of cloud){
+  if(sample.hidden)continue
+  const i=sample.color/4
+  if(i%n)join(i,i-1)
+  if(i>=n)join(i,i-n)
+ }
+ // Treat isolated rasterization gaps and specks from the same snapshot.
+ // Keep one-pixel diagonal contours, fingers and the exact neutral anchors.
+ const before=pixels.slice()
+ for(let y=1;(!neutral||turning)&&y<w-1;y++)for(let x=1;x<w-1;x++){
+  const k=y*w+x
+  const l=before[k-1],r=before[k+1],up=before[k-w],down=before[k+w]
+  if(!before[k]&&l&&r&&up&&down)pixels[k]=l===r||l===up||l===down?l:up
+  if(!keepTiny&&before[k]&&!(l&&r)&&!(up&&down)&&speck(before,w,k))pixels[k]=0
+ }
+ if(repair)islands(pixels,w,true)
+ return new ImageData(data,w,w)
+}
