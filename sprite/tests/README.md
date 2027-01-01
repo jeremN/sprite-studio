@@ -35,3 +35,7 @@ Le compteur `isolated color changes` dénombre, aux angles intermédiaires, les 
 ## Segmentation et zones masquées
 
 Lance `python tests/test_angles.py` puis `python tests/test_angles.py --front`. Chaque parcours exporte les captures de segmentation et deux planches par personnage, avec les suffixes Visible et Full. Pour chacun des dossiers indiqués, lance `python tests/test_parts.py DOSSIER`. Le test vérifie les dimensions, la répartition des pixels entre les couches, la recomposition des huit silhouettes en couleurs après recadrage, la conservation de la palette et la présence de zones complétées. Ces tests ne mesurent pas la justesse anatomique des détails invisibles. Contrôle les planches Full et les captures Parts en complément.
+
+## Stabilité des rotations
+
+Pour comparer deux versions du rendu, exécute `python tests/compare_stability.py AVANT APRES` sur les sorties de deux exécutions de `test_angles.py` utilisant les mêmes entrées. Le test vérifie l’identité des huit directions principales pour chaque pose et du canal alpha pour les 32 directions. Il compte les pixels opaques qui changent de couleur pendant un seul angle intermédiaire avant de reprendre leur couleur, y compris au retour à la première vue. Un détail qui se déplace peut aussi provoquer cette alternance. Complète la mesure par une inspection des yeux, des mains et des accessoires en rotation.

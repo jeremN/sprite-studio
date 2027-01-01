@@ -67,7 +67,7 @@ Quand un bras découvre le torse, le moteur cherche une couleur sur une vue où 
 
 Le dossier **Rotation32** contient les quatre mouvements à 32 directions issus des huit vues de référence. **Depuis-la-face/Rotation32** contient les mêmes mouvements à partir du PNG de face. Chaque parcours a sa propre démo **Clairiere.html**.
 
-Pour stabiliser les diagonales, le moteur compare les deux angles voisins à pose identique. Quand ils s’accordent sur une couleur présente dans le voisinage immédiat, il peut remplacer un pixel isolé par cette couleur. Cette passe conserve la transparence et les huit angles d’origine.
+Pour stabiliser les diagonales, le moteur compare les deux angles voisins à pose identique. Quand ils s’accordent sur une couleur présente dans le voisinage immédiat, il peut remplacer un pixel isolé par cette couleur. Une seconde passe examine cinq angles à la fois pour réduire les alternances de couleur qui persistent. Elle exclut les pixels attribués à la tête et recherche les détails en déplacement avant de modifier une couleur. Les deux passes préservent la transparence, la palette et les huit angles d’origine. Elles agissent sur les rotations en pixel art à pose fixe. Elles ne modifient ni les clés d’animation ni le modèle GLB.
 
 Les vues intermédiaires sont calculées par reprojection des pixels des deux vues voisines avec un tampon de profondeur. Le passage d’une source à l’autre peut se voir sur un contour, un œil ou un accessoire. Les petits sprites sont sensibles aux arrondis. Le fichier GLB contient le maillage et ses animations, tandis que la reprojection en pixels est disponible dans le studio et les exports PNG.
 

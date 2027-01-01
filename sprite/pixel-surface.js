@@ -185,15 +185,49 @@ function stabilize(frame,left,right){
  }
  return new ImageData(data,w,w)
 }
+// The first pass may move a flicker to an adjacent heading (A-B-A-B).
+// Resolve the middle sample first, then its two neighbors. Protect thin
+// features that travel across the pixel instead of appearing for one view.
+const headMasks=new WeakMap()
+function refine(frame,left,right,original){
+ const head=headMasks.get(original)
+ const w=frame.width,src=new Uint32Array(frame.data.buffer)
+ const a=new Uint32Array(left.data.buffer),b=new Uint32Array(right.data.buffer)
+ const data=frame.data.slice(),out=new Uint32Array(data.buffer)
+ const shifts=[1,w,w-1,w+1,2,-1,-w,1-w,-w-1,-2]
+ for(let y=1;y<w-1;y++)for(let x=1;x<w-1;x++){
+  const i=y*w+x,c=src[i],target=a[i]
+  if(head?.[i]||!c||!target||target!==b[i]||target===c)continue
+  let moving=false,near=false
+  for(const d of shifts){
+   if(Math.abs(d)===2&&(x<2||x>=w-2))continue
+   if(a[i-d]===c&&b[i+d]===c){moving=true;break}
+   if(src[i+d]===target)near=true
+  }
+  if(near&&!moving)out[i]=target
+ }
+ return new ImageData(data,w,w)
+}
+function sector(rawFrames){
+ const [a,b,c,d,e]=rawFrames
+ const l=stabilize(b,a,c),m=stabilize(c,b,d),r=stabilize(d,c,e)
+ const center=refine(m,l,r,c)
+ return [a,refine(l,a,center,b),center,refine(r,center,e,d)]
+}
 export function renderRing(model,pad,neutral){
  const frames=Array.from({length:32},(_,i)=>raw(model,Math.round(i/4)%8,pad,neutral,8+i/4))
- return frames.map((f,i)=>i%4?stabilize(f,frames[(i+31)%32],frames[(i+1)%32]):f)
+ frames.push(frames[0])
+ return Array.from({length:8},(_,i)=>sector(frames.slice(4*i,4*i+5))).flat()
 }
 export function renderPixels(model,index,pad=0,neutral=false,angle=index){
- const frame=raw(model,index,pad,neutral,angle)
- if(Number.isInteger(angle))return frame
- const neighbor=t=>raw(model,Math.round(t)%8,pad,neutral,t)
- return stabilize(frame,neighbor(angle+8-.25),neighbor(angle+8+.25))
+ if(Number.isInteger(angle))return raw(model,index,pad,neutral,angle)
+ const neighbor=t=>raw(model,Math.round(t)%8,pad,neutral,t===16?8:t)
+ if(Number.isInteger(angle*4)){
+  const start=Math.floor(angle)
+  return sector(Array.from({length:5},(_,i)=>neighbor(start+i/4)))[(angle-start)*4]
+ }
+ const [a,b,c,d,e]=[-.5,-.25,0,.25,.5].map(off=>neighbor(angle+off))
+ return refine(stabilize(c,b,d),stabilize(b,a,c),stabilize(d,c,e),c)
 }
 function raw(model,index,pad,neutral,angle){
  const {cloud,o,n,preserve,connected}=model.surface(index)
@@ -211,6 +245,7 @@ function raw(model,index,pad,neutral,angle){
  const w=n+2*pad
  const data=new Uint8ClampedArray(w*w*4),priority=new Float32Array(w*w).fill(-Infinity)
  const pixels=new Uint32Array(data.buffer)
+ const headMask=new Uint8Array(w*w)
  const locations=new Int32Array(n*n).fill(-1)
  if(neutral&&Number.isInteger(angle)){
   const src=new Uint32Array(o.data.buffer,o.data.byteOffset,n*n)
@@ -258,6 +293,7 @@ function raw(model,index,pad,neutral,angle){
     const score=depth*(a===3?.16:.35)-d*4-penalty-extra-(sample.hidden?200:0)
     if(score>priority[k]){
      pixels[k]=(sample.ink??colors[color/4])|0xff000000
+     headMask[k]=sample.part===1
      priority[k]=score
     }
    }
@@ -306,5 +342,7 @@ function raw(model,index,pad,neutral,angle){
   if(!keepTiny&&before[k]&&!(l&&r)&&!(up&&down)&&speck(before,w,k))pixels[k]=0
  }
  if(repair)islands(pixels,w,true,seams)
- return new ImageData(data,w,w)
+ const frame=new ImageData(data,w,w)
+ headMasks.set(frame,headMask)
+ return frame
 }
