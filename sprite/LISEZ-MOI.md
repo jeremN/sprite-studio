@@ -163,3 +163,11 @@ Dans le moteur de jeu, désactive le filtrage linéaire et règle la cadence cho
 ## Chevalier
 
 Le projet exemples/Chevalier.sprite.json utilise les quatre vues cardinales de Chasersgaming (CC0, https://opengameart.org/content/rpg-character-knight-sms) et quatre diagonales générées par IA. Les deux projets de démonstration sont fournis avec leurs planches de marche, course, saut et repos.
+
+## Régler les appuis et la vitesse dans un jeu
+
+**Marche** et **Course** calculent les deux jambes ensemble. Le bassin descend selon la portée des jambes, les pieds restent à plat pendant l’appui et le genou se plie pendant le retour. Le réglage **Amplitude** modifie la foulée. Les corrections manuelles sont appliquées ensuite et peuvent déplacer un appui.
+
+Le GLB contient des cycles sur place. Pour avancer, multiplie la valeur de `travelPerFrame` du JSON du squelette par la cadence des poses en images par seconde. La première valeur correspond à la marche, la seconde à la course. Le résultat est une vitesse en mètres par seconde selon l’axe local +Z. Un cycle dure huit poses. L’export GLB échantillonne les jambes et le bassin quatre fois par pose pour mieux conserver les contacts entre deux poses. La démo **Clairière** ajuste la vitesse en pixels selon la direction et le cadrage de chaque planche. En vue de face, le déplacement vertical du personnage sur la carte reste une convention de jeu.
+
+Les animations PNG à palette d’origine et les planches de 32 directions comparent chaque pose à la précédente et à la suivante, y compris au raccord de la boucle. Cette correction conserve le contour et exclut les pixels attribués à la tête. Une pose affichée seule dans l’aperçu 3D peut donc différer de la planche animée. Les petits détails qui se déplacent vite restent difficiles à distinguer d’un changement de couleur parasite.

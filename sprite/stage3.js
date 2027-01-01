@@ -1,10 +1,10 @@
 import {layers,parts,swatches} from './anatomy.js'
 import playground from './playground.html'
-import {renderPixels,renderRing} from './pixel-surface.js'
+import {renderPixels,renderRing,stabilizeLoop,stabilizeCycle} from './pixel-surface.js'
 import * as T from 'three'
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
-import {reconstruct,pose,animations,clips,forEachPoint,correction} from './reconstruct.js'
+import {reconstruct,pose,travel,animations,clips,forEachPoint,correction} from './reconstruct.js'
 
 const el=id=>document.getElementById(id),click=(id,fn)=>el(id).onclick=fn
 const view=el('view3'),panel=el('volume'),PI=Math.PI,angles=['x','y','z']
@@ -79,9 +79,10 @@ function nativeClip(d){
  const s=src.getContext('2d'),g=out.getContext('2d')
  g.imageSmoothingEnabled=false
  const size=Math.max(n,r-l+4,b-t+4)
+ out.pitch=n/size*model.surface(d).o.factor/model.scale
  const x=Math.min(l-1,Math.max(r+2-size,Math.floor((w-size)/2)))
  const y=Math.min(t-1,Math.max(b+2-size,Math.floor((w-size)/2)))
- views.forEach((im,i)=>{s.putImageData(im,0,0);g.drawImage(src,x,y,size,size,n*i,0,n,n)})
+ stabilizeLoop(views).forEach((im,i)=>{s.putImageData(im,0,0);g.drawImage(src,x,y,size,size,n*i,0,n,n)})
  pose(model,neutral?-1:motion,step,amp(),keys)
  return saved[d]=out
 }
@@ -97,8 +98,11 @@ function comparison(){
  else g.drawImage(nativeClip(i),-n*step,0)
  el('compareLabel').textContent=state.short[i]+' · '+n+' px'
 }
+function stride(){
+ return [0,1].map(m=>travel(model,m,amp()))
+}
 async function exportGame(){
- const result=[],previous=motion
+ const result=[],previous=motion,steps=[]
  const button=el('playGame')
  button.disabled=true
  try{
@@ -106,10 +110,14 @@ async function exportGame(){
    motion=i
    const n=state.n,cv=document.createElement('canvas'),g=cv.getContext('2d')
    cv.width=cv.height=n*8
-   for(let d=0;d<8;d++)g.drawImage(nativeClip(d),0,d*n)
+   for(let d=0;d<8;d++){
+    const clip=nativeClip(d)
+    if(i<2)(steps[i]??=[]).push(clip.pitch*travel(model,i,amp()))
+    g.drawImage(clip,0,d*n)
+   }
    result.push(cv.toDataURL())
   }
-  const roster=[{name:state.title,moves:clips,images:result,fps:fps()}]
+  const roster=[{name:state.title,moves:clips,steps,images:result,fps:fps()}]
   const html=playground.replace('__CAST__',()=>JSON.stringify(roster).replaceAll('<','\\u003c'))
   state.download(new Blob([html],{type:'text/html'}),state.title+'-Clairière.html')
   status('Ouvre le fichier HTML téléchargé pour jouer hors ligne.')
@@ -136,11 +144,11 @@ click('motionSheet3',()=>{
  cv.width=size*8;cv.height=size*32
  const g=cv.getContext('2d')
  try{
-  for(let f=0;f<8;f++){
+  const cycle=Array.from({length:8},(_,f)=>{
    pose(model,motion,f,amp(),keys)
-   const frames=renderRing(model,Math.ceil(state.n/4),false)
-   frames.forEach((im,i)=>g.putImageData(im,f*size,i*size))
-  }
+   return renderRing(model,Math.ceil(state.n/4),false)
+  })
+  stabilizeCycle(cycle).forEach((frames,i)=>frames.forEach((im,f)=>g.putImageData(im,f*size,i*size)))
   const name=state.title+'-'+clips[motion]+'-32x8.png'
   cv.toBlob(blob=>blob?state.download(blob,name):status('Planche trop grande pour ce navigateur.'))
   status('32 directions × 8 poses · '+size+' px par case.')
@@ -344,7 +352,7 @@ function update(){
 }
 function exportPose(){
  const joints=model.joints.map((j,i)=>({name:j.name,parent:j.parent,position:model.rest[i].toArray()}))
- state.download(new Blob([JSON.stringify({name:state.title,units:'metres',axes:'Y up, Z forward',space:'parent',joints,silhouetteIoU:model.scores,neuralAssist:state.settings.poseAI!==false},null,2)],{type:'application/json'}),state.title+'-squelette.json')
+ state.download(new Blob([JSON.stringify({name:state.title,units:'metres',axes:'Y up, Z forward',space:'parent',travelPerFrame:stride(),joints,silhouetteIoU:model.scores,neuralAssist:state.settings.poseAI!==false},null,2)],{type:'application/json'}),state.title+'-squelette.json')
 }
 async function glb(){
  const button=el('glb3')

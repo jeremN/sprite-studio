@@ -292,6 +292,12 @@ function materialize(vol,joints,obs,h){
    const hinge=y>(middle+tip)/2
    a=hinge?g:g+1;b=a+1
    t=.5+((hinge?middle:tip)-y)/Math.max(1.6,h*(hinge?.105:.065))
+   // A long boot extends well beyond the shin. Keep the toe rigid so
+   // bending the knee cannot swing the toe through the ground plane.
+   if(g>=10&&!hinge){
+    const extension=Math.abs(q[2]-joints[g+2].pos.z)
+    t=Math.max(t,clamp((extension/h-.065)/.08,0,1)*clamp((tip+.06*h-y)/(.04*h),0,1))
+   }
   }
   t=clamp(t,0,1);t=t*t*(3-2*t)
   if(t>.5){[a,b]=[b,a];t=1-t}
@@ -483,6 +489,61 @@ export function correction(keys,m,f,i){
  }
  return [0,0,0]
 }
+// Distance along +Z per animation frame, in model units. Both feet
+// share the shorter leg's stride, even with asymmetric joint edits.
+export function travel(model,m,amp){
+ const len=k=>model.rest[k+1].length()+model.rest[k+2].length()
+ return Math.min(len(10),len(13))*(m===1?.39:.22)*Math.min(1.2,amp)
+}
+
+// Solve both legs against one pelvis height. During contact the ankle
+// travels linearly backwards. The recovery arc clears the ground and
+// meets the next stance at the same velocity.
+function plant(model,m,f,amp){
+ if(!amp)return
+ const {bones,rest}=model,hips=bones[0].quaternion
+ const inverse=hips.clone().invert(),speed=travel(model,m,amp)
+ const support=m===1?1.15:2
+ const weight=Math.min(1,amp*3)
+ const legs=[]
+ // Leave the knees flexed at mid-stance. Otherwise the geometric
+ // reach limit creates a second vertical bounce before takeoff.
+ const mid=Math.cos(f*Math.PI/4)**2
+ const length=Math.min(...[10,13].map(k=>rest[k+1].length()+rest[k+2].length()))
+ let drop=-length*(m===1?.125*mid**2:.098-.016*mid)*Math.min(amp,1.2)
+ for(const k of [10,13]){
+  const phase=(f+(k===10?4:0)+8)%8-4
+  const u=clamp((Math.abs(phase)-support)/(4-support),0,1)
+  const lift=Math.sin(u*Math.PI/2)**2
+  const z=Math.sign(phase)*speed*(4*u*u-Math.abs(phase))
+  const a=rest[k+1].length(),b=rest[k+2].length()
+  if(Math.min(a,b)<.001)return
+  const hip=rest[k].clone().applyQuaternion(hips)
+  const goal=rest[k].clone().add(rest[k+1]).add(rest[k+2])
+  goal.z=rest[k].z+z
+  goal.y+=lift*(a+b)*(m===1?.46:.26)*Math.min(amp,1.2)
+  goal.sub(hip)
+  const reach=((a+b)*.995)**2-goal.x**2-goal.z**2
+  if(reach<=0)return
+  drop=Math.min(drop,goal.y+Math.sqrt(reach))
+  legs.push({k,a,b,goal})
+ }
+ for(const {k,a,b,goal} of legs){
+  goal.y-=drop
+  const d=goal.length()
+  if(d<.001)continue
+  const along=clamp((a*a-b*b+d*d)/(2*d),-a,a)
+  const axis=goal.clone().normalize()
+  const pole=V(0,0,1).addScaledVector(axis,-axis.z).normalize()
+  const knee=axis.multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,a*a-along*along)))
+  const aim=(v,w)=>new T.Quaternion().setFromUnitVectors(v.clone().normalize(),w.normalize())
+  const lower=aim(rest[k+2],goal.sub(knee))
+  const upper=aim(rest[k+1],knee)
+  bones[k].quaternion.slerp(inverse.clone().multiply(upper),weight)
+  bones[k+1].quaternion.slerp(upper.invert().multiply(lower),weight)
+  bones[k+2].quaternion.slerp(lower.invert(),weight)
+ }
+}
 export function pose(model,m,f,amp,corrections){
  const {bones,rest,mesh}=model
  const t=f*Math.PI/4,s=Math.sin(t),c=Math.cos(t),jump=(1-c)*.5
@@ -507,6 +568,7 @@ export function pose(model,m,f,amp,corrections){
    rot(k,(run?45:30)*p*s-elbow*.42,0,p*(5+3*bend))
    rot(k+1,elbow)
   }
+  plant(model,m,f,amp)
  }else if(m===2){
   rot(1,2*s);rot(3,-2*s,6*s)
   rot(4,3*s,0,-4-3*c);rot(7,3*s,0,4+3*c)
@@ -545,14 +607,15 @@ export function pose(model,m,f,amp,corrections){
  }
  let low=Infinity
  forEachPoint(model,v=>{low=Math.min(low,v.y)})
- bones[0].position.y+=(m===3?.32*Math.max(0,1-((f-4)/2.75)**2)*amp:m===1?.07*Math.abs(s)*amp:0)-low
+ bones[0].position.y+=(m===3?.32*Math.max(0,1-((f-4)/2.75)**2)*amp:m===1?.07*Math.max(0,(Math.abs(s)-.8)*5)*amp:0)-low
  mesh.updateMatrixWorld(true);mesh.skeleton.update()
 }
 
 export function animations(model,amp,fps,keys){
  return clips.map((name,m)=>{
   const frames=[],times=[]
-  for(let f=0;f<=8;f++){
+  const step=m<2?.25:1
+  for(let f=0;f<=8;f+=step){
    pose(model,m,f%8,amp,keys);times.push(f/fps)
    frames.push(model.bones.map(b=>({q:b.quaternion.toArray(),p:b.position.toArray()})))
   }

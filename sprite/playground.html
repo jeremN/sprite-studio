@@ -94,9 +94,10 @@ function loop(t){
  const length=Math.hypot(x,y),run=fast||keys.has('shift')
  if(trigger!==null&&(t-start)*who.fps>=8000)trigger=null
  if(length&&!(trigger>=4)){
-  let speed=(run?91:48)*dt/length
-  player.x=Math.max(29,Math.min(354,player.x+x*speed));player.y=Math.max(48,Math.min(203,player.y+y*speed))
   player.d=(Math.round(Math.atan2(x,y)*4/Math.PI)+8)%8
+  const pitch=who.steps?.[run?1:0]?.[player.d]
+  const speed=(pitch>0?pitch*who.fps:(run?91:48))*dt/length
+  player.x=Math.max(29,Math.min(354,player.x+x*speed));player.y=Math.max(48,Math.min(203,player.y+y*speed))
  }
  let next=trigger??(length?run?1:0:2)
  if(mode!==next){mode=next;start=t}

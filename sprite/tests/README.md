@@ -39,3 +39,11 @@ Lance `python tests/test_angles.py` puis `python tests/test_angles.py --front`. 
 ## Stabilité des rotations
 
 Pour comparer deux versions du rendu, exécute `python tests/compare_stability.py AVANT APRES` sur les sorties de deux exécutions de `test_angles.py` utilisant les mêmes entrées. Le test vérifie l’identité des huit directions principales pour chaque pose et du canal alpha pour les 32 directions. Il compte les pixels opaques qui changent de couleur pendant un seul angle intermédiaire avant de reprendre leur couleur, y compris au retour à la première vue. Un détail qui se déplace peut aussi provoquer cette alternance. Complète la mesure par une inspection des yeux, des mains et des accessoires en rotation.
+
+## Appuis et stabilité au fil des poses
+
+Après les deux parcours de `test_angles.py`, effectue ces vérifications pour chaque dossier de sortie.
+
+- `blender -b --factory-startup --python-exit-code 1 --python tests/blender_contacts.py -- DOSSIER` mesure la dérive de chaque cheville après compensation de la distance parcourue. Le test vérifie les trois axes tous les quarts de pose autour du milieu de l’appui, de −2 à +2 en marche et de −1 à +1 en course. Le seuil est de 1 mm sur les modèles 3D fournis, à l’amplitude par défaut et sans corrections de pose.
+- `python tests/pose_stability.py DOSSIER` compte les pixels opaques dont la couleur change pendant une seule pose, à direction fixe. L’indicateur inclut les détails mobiles et ne suffit pas pour juger la qualité visuelle.
+- `node demo.cjs DOSSIER` puis `python tests/test_stride.py DOSSIER/Clairiere.html` vérifient la distance parcourue en une seconde par les deux personnages dans la démo, en marche et en course.

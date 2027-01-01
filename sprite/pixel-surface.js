@@ -206,7 +206,9 @@ function refine(frame,left,right,original){
   }
   if(near&&!moving)out[i]=target
  }
- return new ImageData(data,w,w)
+ const result=new ImageData(data,w,w)
+ if(head)headMasks.set(result,head)
+ return result
 }
 function sector(rawFrames){
  const [a,b,c,d,e]=rawFrames
@@ -345,4 +347,39 @@ function raw(model,index,pad,neutral,angle){
  const frame=new ImageData(data,w,w)
  headMasks.set(frame,headMask)
  return frame
+}
+
+// Compare simultaneous directions across time. Work on immutable poses,
+// including the seam between the last and first frame of the loop.
+export function stabilizeLoop(frames){
+ return frames.map((frame,i)=>{
+  const left=frames[(i+frames.length-1)%frames.length],right=frames[(i+1)%frames.length]
+  return refine(frame,left,right,frame)
+ })
+}
+
+// Accept a shared temporal correction across adjacent headings, but
+// reject a new isolated change in an otherwise uniform angular region.
+export function stabilizeCycle(cycle){
+ const filtered=cycle[0].map((_,d)=>stabilizeLoop(cycle.map(row=>row[d])))
+ const pixels=im=>new Uint32Array(im.data.buffer)
+ const guarded=filtered.map((frames,d)=>frames.map((frame,i)=>{
+  const left=(d+31)%32,right=(d+1)%32
+  const prev=pixels(cycle[i][left]),next=pixels(cycle[i][right])
+  const a=pixels(filtered[left][i]),b=pixels(filtered[right][i])
+  const src=pixels(cycle[i][d]),data=frame.data.slice(),out=new Uint32Array(data.buffer)
+  for(let j=0;j<out.length;j++){
+   if(out[j]!==src[j]&&src[j]===prev[j]&&src[j]===next[j]&&a[j]===b[j]&&out[j]!==a[j])out[j]=src[j]
+  }
+  return new ImageData(data,frame.width,frame.height)
+ }))
+ // The neighboring poses may have changed both sides of a diagonal.
+ // Recheck its center before the two flanks, using the original head mask.
+ for(const parity of [0,1]){
+  for(let d=1;d<32;d++){
+   if(d%4===0||d%2!==parity)continue
+   guarded[d]=guarded[d].map((frame,i)=>refine(frame,guarded[d-1][i],guarded[(d+1)%32][i],cycle[i][d]))
+  }
+ }
+ return guarded
 }
