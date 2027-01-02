@@ -22,7 +22,7 @@ function speck(alpha,w,k){
 
 // Label eight-connected islands, including diagonal joins on pixel outlines.
 // Only repair one-pixel seams on drawings that originally had no islands.
-function islands(pixels,w,repair=false,seams=[]){
+export function islands(pixels,w,repair=false,seams=[]){
  const ids=new Uint32Array(pixels.length),stack=[]
  let count=0
  for(let k=0;k<pixels.length;k++){

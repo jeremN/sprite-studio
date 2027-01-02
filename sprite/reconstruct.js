@@ -1,7 +1,7 @@
 import {fitHull,coverage} from './silhouette.js'
 import {estimate} from './front.js'
 import {segment,overlaps} from './anatomy.js'
-import {makeSurface} from './pixel-surface.js'
+import {makeSurface,islands} from './pixel-surface.js'
 import {predict} from './pose-ai.js'
 import * as T from 'three'
 
@@ -173,10 +173,15 @@ function volume(obs,h){
   if(votes>=6&&front&&profile)cells.set(id(x,y,z),{x,y,z})
  }
  if(cells.size<h*2)throw Error('Volume insuffisant. Vérifie le centrage des huit silhouettes et la transparence.')
- // Discard isolated specks while retaining separate feet and accessories.
- for(let [key] of cells)if(![1,-1,pitch,-pitch,pitch*pitch,-pitch*pitch].some(k=>cells.has(key+k)))cells.delete(key)
+ // Disconnected drawings may intentionally carry floating accessories.
+ const connected=obs.every(o=>{
+  const n=Math.sqrt(o.data.length/4)
+  const mask=Uint8Array.from({length:n*n},(_,k)=>o.data[k*4+3]>100)
+  return islands(mask,n)
+ })
+ if(connected)for(let [key] of cells)if(![1,-1,pitch,-pitch,pitch*pitch,-pitch*pitch].some(k=>cells.has(key+k)))cells.delete(key)
  refine(cells,id,obs,h,r,pitch)
- fitHull(cells,id,obs,h,pitch)
+ fitHull(cells,id,obs,h,pitch,connected)
  return {cells,id}
 }
 

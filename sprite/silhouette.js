@@ -36,7 +36,7 @@ function slice(obs,y){
 
 // Trim complete sets of occluding voxels, never just the nearest one.
 // Require a net improvement, counting every lost foreground pixel.
-export function fitHull(cells,id,obs,h,pitch){
+export function fitHull(cells,id,obs,h,pitch,connected){
  const rows=Array.from({length:h},()=>[])
  for(const cell of cells.values())rows[cell.y].push(cell)
  const offsets=[1,-1,pitch,-pitch,pitch*pitch,-pitch*pitch]
@@ -59,6 +59,24 @@ export function fitHull(cells,id,obs,h,pitch){
     cells.delete(k);row.delete(k)
    }
   }
+ }
+ // Evaluate neighbors only after all layers have been trimmed.
+ if(connected)for(const k of cells.keys()){
+  const neighbors=offsets.filter(d=>cells.has(k+d))
+  if(neighbors.length>1)continue
+  if(neighbors.length&&offsets.some(d=>d!==-neighbors[0]&&cells.has(k+neighbors[0]+d)))continue
+  cells.delete(k)
+ }
+ for(let y=0;y<h;y++){
+  const {trace}=slice(obs,y),row=new Set()
+  for(const {x,z} of rows[y]){
+   const k=id(x,y,z)
+   if(!cells.has(k))continue
+   row.add(k)
+   for(const ray of trace(x,z))ray.owners.add(k)
+  }
+  // A pair of floating cells can explain a profile but leave a detached
+  // sliver between the feet. Refit its rays from the adjacent shell.
   const candidates=new Set()
   for(const k of row.keys())for(const delta of offsets.slice(0,4))if(!cells.has(k+delta))candidates.add(k+delta)
   const ranked=[]
@@ -67,14 +85,16 @@ export function fitHull(cells,id,obs,h,pitch){
    const x=k%pitch-radius,z=Math.floor(k/pitch)%pitch-radius
    if(Math.abs(x+.5)>radius||Math.abs(z+.5)>radius)continue
    const list=trace(x,z)
-   if(!list.some(r=>r.hits&&!r.owners.size))continue
    const strength=offsets.filter(d=>cells.has(k+d)).length
+   if(strength<4&&!list.some(r=>r.hits&&!r.owners.size))continue
    ranked.push({x,y,z,k,list,strength})
   }
-  for(const {x,z,k,list} of ranked.sort((a,b)=>b.strength-a.strength)){
+  for(const {x,z,k,list,strength} of ranked.sort((a,b)=>b.strength-a.strength)){
    let gain=0
    for(const r of list)if(!r.owners.size)gain+=r.hits-r.empty
-   if(gain<=0)continue
+   // An enclosed notch can be closed if all eight projections stay
+   // identical. Use only neighbors from before this fill pass.
+   if(gain<=0&&!(strength>=4&&list.every(r=>r.owners.size)))continue
    cells.set(k,{x,y,z})
    for(const r of list)r.owners.add(k)
   }
