@@ -149,7 +149,7 @@ click('motionSheet3',()=>{
  try{
   const cycle=Array.from({length:8},(_,f)=>{
    pose(model,motion,f,amp(),keys)
-   return renderRing(model,Math.ceil(state.n/4),false)
+   return renderRing(model,Math.ceil(state.n/4),false,false)
   })
   stabilizeCycle(cycle).forEach((frames,i)=>frames.forEach((im,f)=>g.putImageData(im,f*size,i*size)))
   const name=state.title+'-'+clips[motion]+'-32x8.png'

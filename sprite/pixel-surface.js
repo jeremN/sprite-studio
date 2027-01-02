@@ -225,16 +225,65 @@ function refine(frame,left,right,original,angular=true){
  if(head)headMasks.set(result,head)
  return result
 }
-function sector(rawFrames){
+// Track rare colors shared by the two endpoint drawings. Only bridge a
+// disappearance between nearby samples, on an existing opaque surface.
+function retainDetails(frames){
+ const w=frames[0].width,pixels=frames.map(f=>new Uint32Array(f.data.buffer))
+ const locations=pixels.map(data=>{
+  const map=new Map()
+  data.forEach((c,i)=>{
+   if(!c)return
+   if(!map.has(c))map.set(c,[])
+   const list=map.get(c)
+   if(list.length<=16)list.push(i)
+  })
+  return map
+ })
+ for(const [color,start] of locations[0]){
+  const end=locations[4].get(color)
+  if(!end||start.length>16||end.length>16)continue
+  for(let f=1;f<4;f++){
+   if(locations[f].has(color))continue
+   let l=f-1,r=f+1
+   while(!locations[l].has(color))l--
+   while(!locations[r].has(color))r++
+   const t=(f-l)/(r-l),data=pixels[f]
+   let best=Infinity,at=-1
+   for(const a of locations[l].get(color))for(const b of locations[r].get(color)){
+    const dx=b%w-a%w,dy=Math.floor(b/w)-Math.floor(a/w)
+    const dist=Math.hypot(dx,dy)
+    if(dist>w*.055*(r-l))continue
+    const x=a%w+t*dx,y=Math.floor(a/w)+t*dy
+    for(let v=Math.floor(y);v<=Math.ceil(y);v++)for(let u=Math.floor(x);u<=Math.ceil(x);u++){
+     const k=v*w+u,c=data[k]
+     if(!c||locations[f].get(c).length<3)continue
+     const support=+(data[k-1]===c)+ +(data[k+1]===c)+ +(data[k-w]===c)+ +(data[k+w]===c)
+     if(!support)continue
+     const score=(u-x)**2+(v-y)**2+dist*.12-support*.06
+     if(score<best){best=score;at=k}
+    }
+   }
+   if(at>=0){
+    const old=locations[f].get(data[at])
+    locations[f].set(data[at],old.filter(k=>k!==at))
+    locations[f].set(color,[at])
+    data[at]=color
+   }
+  }
+ }
+}
+function sector(rawFrames,details=true){
  const [a,b,c,d,e]=rawFrames
  const l=stabilize(b,a,c),m=stabilize(c,b,d),r=stabilize(d,c,e)
  const center=refine(m,l,r,c)
- return [a,refine(l,a,center,b),center,refine(r,center,e,d)]
+ const frames=[a,refine(l,a,center,b),center,refine(r,center,e,d),e]
+ if(details)retainDetails(frames)
+ return frames.slice(0,4)
 }
-export function renderRing(model,pad,neutral){
+export function renderRing(model,pad,neutral,details=true){
  const frames=Array.from({length:32},(_,i)=>raw(model,Math.round(i/4)%8,pad,neutral,8+i/4))
  frames.push(frames[0])
- return Array.from({length:8},(_,i)=>sector(frames.slice(4*i,4*i+5))).flat()
+ return Array.from({length:8},(_,i)=>sector(frames.slice(4*i,4*i+5),details)).flat()
 }
 export function renderPixels(model,index,pad=0,neutral=false,angle=index){
  if(Number.isInteger(angle))return raw(model,index,pad,neutral,angle)
@@ -430,6 +479,9 @@ export function stabilizeCycle(cycle){
     if(support>=2)here[j]=target
    }
   }
+ }
+ for(let d=0;d<32;d+=4)for(let f=0;f<cycle.length;f++){
+  retainDetails(Array.from({length:5},(_,i)=>guarded[(d+i)%32][f]))
  }
  return guarded
 }
