@@ -101,22 +101,32 @@ export function fitHull(cells,id,obs,h,pitch,connected){
  }
 }
 
-// Use the same projection at the image's native resolution for the UI.
+// Orthographic depth at the pixel center, in model grid units. Intersect
+// the line of sight with both horizontal slabs of each occupied cube.
 export function coverage(cells,obs){
  return obs.map(o=>{
   const n=Math.sqrt(o.data.length/4)
-  const seen=new Set()
-  let expected=0,both=0
+  const depth=new Map()
+  let expected=0,both=0,pad=0
   for(let i=3;i<o.data.length;i+=4)if(o.data[i]>100)expected++
   for(const {x,y,z} of cells.values()){
    const [l,r]=footprint(o,x,z),[t,b]=vertical(o,y)
+   const center=(x+.5)*o.c+(z+.5)*o.s,front=(z+.5)*o.c-(x+.5)*o.s
    for(let v=t;v<b;v++)for(let u=l;u<r;u++){
-    const k=v*4096+u
-    if(seen.has(k))continue
-    seen.add(k)
+    const k=v*4096+u,du=(u+.5-o.center)/o.factor-center
+    const a=Math.abs(o.s)<1e-8?Infinity:(.5+Math.sign(o.s)*du*o.c)/Math.abs(o.s)
+    const bnd=Math.abs(o.c)<1e-8?Infinity:(.5-Math.sign(o.c)*du*o.s)/Math.abs(o.c)
+    const d=front+Math.min(a,bnd)
+    if(depth.has(k)){
+     if(depth.get(k)<d)depth.set(k,d)
+     continue
+    }
+    pad=Math.max(pad,-u,u-n+1,-v,v-n+1)
+    depth.set(k,d)
     if(u>=0&&u<n&&v>=0&&v<n&&o.data[(v*n+u)*4+3]>100)both++
    }
   }
-  return Math.round(100*both/Math.max(1,expected+seen.size-both))
+  const iou=both/Math.max(1,expected+depth.size-both)
+  return {depth,pad,iou,missing:expected-both,excess:depth.size-both}
  })
 }

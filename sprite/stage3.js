@@ -356,11 +356,59 @@ function inspectParts(cv,g,w,h,n){
  el('partInfo').textContent=seen+' px visibles · '+added+' px ajoutés'
  cv.points=[]
 }
+function inspectHull(cv,g,w,h,n){
+ cv.points=[]
+ const item=model.projections[near]
+ const {pad,depth,missing,excess,iou}=item
+ const span=n+2*pad
+ if(!item.tiles){
+  const source=state.views[near].getContext('2d').getImageData(0,0,n,n).data
+  const tiles=Array.from({length:3},()=>{
+   const c=document.createElement('canvas')
+   c.width=c.height=span
+   return c
+  })
+  const maps=tiles.map(c=>c.getContext('2d'))
+  maps[0].drawImage(state.views[near],pad,pad)
+  for(let y=-pad;y<n+pad;y++)for(let x=-pad;x<n+pad;x++){
+   const hit=x>=0&&y>=0&&x<n&&y<n&&source[(y*n+x)*4+3]>100
+   const z=depth.get(y*4096+x)
+   if(z===undefined&&!hit)continue
+   if(z!==undefined){
+    const t=Math.max(0,Math.min(1,.4+z/model.height))
+    maps[1].fillStyle='hsl('+(245-75*t)+' 60% '+(22+65*t)+'%)'
+    maps[1].fillRect(x+pad,y+pad,1,1)
+   }
+   maps[2].fillStyle=!hit?'#ff9b56':z===undefined?'#ff5997':'#6bdec2'
+   maps[2].fillRect(x+pad,y+pad,1,1)
+  }
+  item.tiles=tiles
+ }
+ const size=Math.max(1,Math.floor(Math.min(w/3-8,h-162))),top=Math.round((h-size)/2)
+ g.imageSmoothingEnabled=false;g.textAlign='center'
+ g.fillStyle='#efeaff';g.font='600 15px system-ui'
+ g.fillText(state.short[near]+' · '+(iou*100).toFixed(1)+' %',w/2,top-16)
+ const captions=['Dessin','Profondeur','Écarts']
+ item.tiles.forEach((tile,i)=>{
+  const cx=w*(i+.5)/3,x=Math.round(cx-size/2)
+  g.fillStyle='#141621';g.fillRect(x,top,size,size)
+  g.drawImage(tile,x,top,size,size)
+  g.fillStyle='#dfdef5';g.font='600 12px system-ui'
+  g.fillText(captions[i],cx,top+size+23)
+ })
+ el('missing3').textContent=missing+' px manquants'
+ el('excess3').textContent=excess+' px en trop'
+}
+click('weakest3',()=>{
+ const values=model.projections.map(p=>p.iou)
+ turning=false;face(values.indexOf(Math.min(...values)),0);update()
+})
 function drawPair(angle,mode){
  const split=mode===4
  const cv=el('duo3'),w=cv.width=view.clientWidth,h=cv.height=view.clientHeight
  const g=cv.getContext('2d'),n=state.n,pad=Math.ceil(n/4)
  const scratch=document.createElement('canvas')
+ if(mode===8){inspectHull(cv,g,w,h,n);return}
  if(mode===6){inspectParts(cv,g,w,h,n);return}
  if(mode===5){
   const size=Math.floor(Math.min(w/4,(h-100)/2))
@@ -436,6 +484,7 @@ function draw(){
  const phase=smooth&&running&&!neutral?Math.min(.999,Math.max(0,(performance.now()-last)*fps()/1000)):0
  pose(model,neutral?-1:motion,step+phase,amp(),keys)
  const mode=el('display3').selectedIndex
+ el('hullPanel').hidden=mode!==8
  el('partsPanel').hidden=mode!==6
  const dressed=modular(),flat=mode>=3&&!dressed
  el('gearPanel').hidden=!dressed
@@ -507,7 +556,7 @@ function update(){
 }
 function exportPose(){
  const joints=model.joints.map((j,i)=>({name:j.name,parent:j.parent,position:model.rest[i].toArray()}))
- state.download(new Blob([JSON.stringify({name:state.title,units:'metres',axes:'Y up, Z forward',space:'parent',travelPerFrame:stride(),overlapVoxels:model.overlapCount,joints,silhouetteIoU:model.scores,neuralAssist:state.settings.poseAI!==false},null,2)],{type:'application/json'}),state.title+'-squelette.json')
+ state.download(new Blob([JSON.stringify({name:state.title,units:'metres',axes:'Y up, Z forward',space:'parent',travelPerFrame:stride(),overlapVoxels:model.overlapCount,joints,silhouetteIoU:model.scores,projections:model.projections.map(({iou,missing,excess})=>({iou,missing,excess})),neuralAssist:state.settings.poseAI!==false},null,2)],{type:'application/json'}),state.title+'-squelette.json')
 }
 async function glb(){
  const button=el('glb3')
@@ -680,7 +729,7 @@ function open(input){
  model=reconstruct(input.views,input.rigs,pins,el('poseAI').checked?.56:0);model.applied=structuredClone(pins);scene.add(model.mesh);skeleton()
  motion=Number.isInteger(input.settings.last3)&&clips[input.settings.last3]?input.settings.last3:input.motion;refreshClips();step=0;selected=4;running=true;neutral=turning=false;near=-1
  el('model3').textContent=input.title+' · '+model.bones.length+' os · '+model.count.toLocaleString('fr')+' voxels'
- el('score3').textContent='Recouvrement moyen des silhouettes en pose neutre : '+Math.round(model.scores.reduce((a,b)=>a+b)/8)+' %.'
+ el('score3').textContent='Recouvrement moyen des silhouettes en pose neutre : '+(model.projections.reduce((sum,p)=>sum+p.iou,0)*100/8).toFixed(1)+' %.'
  el('pixels3').textContent='Pixel art · '+state.n+' × '+state.n+' px';el('speed3').value=fps();el('action3').selectedIndex=motion
  el('joint3').replaceChildren(...model.joints.map(j=>new Option(j.label)))
  input.settings.outfit3=Object.fromEntries(Object.entries(input.settings.outfit3||{}).filter(([k,v])=>/^[0-6]-[0-9]{1,10}$/.test(k)&&Number.isInteger(v)&&v>=0&&v<garments.length))
@@ -705,11 +754,11 @@ el('joint3').onchange=()=>{selected=el('joint3').selectedIndex;running=false;upd
 el('texture3').onchange=()=>dirty=true
 el('display3').onchange=()=>{
  if(modular()){changeMode(false);el('pair3').hidden=true}
- if(el('display3').selectedIndex===6){running=false;turning=false;editing=false;changeMode(false);update()}
+ if([6,8].includes(el('display3').selectedIndex)){running=false;turning=false;editing=false;changeMode(false);update()}
  dirty=true
 }
 function showMotion(){
- if(el('display3').selectedIndex===6)el('display3').selectedIndex=4
+ if([6,8].includes(el('display3').selectedIndex))el('display3').selectedIndex=4
  changeMode(false)
 }
 function changeMode(value){
@@ -738,10 +787,10 @@ el('poseAI').onchange=()=>{
  scene.add(model.mesh);skeleton();update()
 }
 function rebuild(){
- const {withPins,height,scores}=model
+ const {withPins,height,scores,projections}=model
  const next=withPins(pins)
  dispose()
- model=Object.assign(next,{withPins,height,scores,applied:structuredClone(pins)})
+ model=Object.assign(next,{withPins,height,scores,projections,applied:structuredClone(pins)})
  scene.add(model.mesh);skeleton();update()
 }
 angles.forEach(a=>{

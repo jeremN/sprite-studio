@@ -2,6 +2,8 @@
 
 Éditeur de personnages en pixel art avec reconstruction 3D, correction des poses et export PNG ou GLB. Les deux réseaux de prédiction sont intégrés dans le fichier HTML et fonctionnent hors ligne.
 
+Dans **Squelette 3D**, le mode **Diagnostic 3D** permet de comparer le dessin, la profondeur du volume et les erreurs de silhouette dans chacune des huit directions.
+
 ## Démarrage
 
 1. Télécharge puis décompresse le dépôt. Ouvre [sprite/studio.html](sprite/studio.html) dans un navigateur compatible WebGL 2.

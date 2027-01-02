@@ -465,7 +465,8 @@ export function reconstruct(views,rigs,pins={},blend=.56){
  const model=withPins(pins)
  model.withPins=withPins
  model.height=h;model.prior=prior
- model.scores=coverage(vol.cells,obs)
+ model.projections=coverage(vol.cells,obs)
+ model.scores=model.projections.map(p=>Math.round(p.iou*100))
  return model
 }
 export const clips=['Marche','Course','Repos','Saut']

@@ -69,3 +69,5 @@ Pour le parcours depuis une seule face, les sept autres dessins sont des estimat
 Pour appliquer les critères de régression, lance `python tests/check_geometry.py DOSSIER_VUES DOSSIER_FACE`. Chaque personnage doit atteindre au moins 95 % de recouvrement moyen sur ses huit vues, améliorer le total des erreurs et préserver son angle le moins bon à 0,1 point près. Les scores du JSON doivent correspondre à ceux du GLB à l’arrondi près.
 
 Exécute `python tests/topology.py DOSSIER_VUES DOSSIER_FACE` sur les GLB classiques pour contrôler le volume occupé. Le test reconstruit les voxels par balayage des faces orientées selon chacun des trois axes. Il exige trois résultats identiques et une seule composante reliée par les faces pour ces deux personnages. Ce dernier critère ne convient pas à un dessin avec un élément volontairement flottant.
+
+Après le contrôle géométrique, lance `python tests/test_diagnostic.py DOSSIER_VUES DOSSIER_FACE`. Le test compare les compteurs des 32 vues et les exports JSON avec les mesures du GLB. Il enregistre une capture de la direction la moins fidèle de chaque modèle et actualise les JSON du squelette dans les dossiers de test.

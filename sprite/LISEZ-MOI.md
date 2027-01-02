@@ -193,3 +193,9 @@ Le projet exemples/Chevalier.sprite.json utilise les quatre vues cardinales de C
 Le GLB contient des cycles sur place. Pour avancer, multiplie la valeur de `travelPerFrame` du JSON du squelette par la cadence des poses en images par seconde. La première valeur correspond à la marche, la seconde à la course. Le résultat est une vitesse en mètres par seconde selon l’axe local +Z. Un cycle dure huit poses. L’export GLB échantillonne les jambes et le bassin quatre fois par pose pour mieux conserver les contacts entre deux poses. La démo **Clairière** ajuste la vitesse en pixels selon la direction et le cadrage de chaque planche. En vue de face, le déplacement vertical du personnage sur la carte reste une convention de jeu.
 
 Les animations PNG à palette d’origine et les planches de 32 directions comparent chaque pose à la précédente et à la suivante, y compris au raccord de la boucle. Cette correction conserve le contour et exclut les pixels attribués à la tête. Une pose affichée seule dans l’aperçu 3D peut donc différer de la planche animée. Les petits détails qui se déplacent vite restent difficiles à distinguer d’un changement de couleur parasite.
+
+## Vérifier le volume
+
+Dans **Squelette 3D**, sélectionne **Diagnostic 3D** puis **Vue la moins fidèle**. Les trois panneaux alignent le dessin, la profondeur (les surfaces proches sont plus claires) et les écarts. Le vert indique les pixels communs, le rose les pixels manquants et l’orange les pixels en trop. Clique sur une direction pour examiner un autre angle.
+
+Le score est la surface commune divisée par la surface totale couverte par au moins une des deux silhouettes. Le JSON du squelette détaille ces mesures dans `projections`, dans l’ordre S, SE, E, NE, N, NO, O, SO. Elles concernent le volume de départ en pose neutre, avant échange de vêtements. Depuis un seul PNG, sept vues sont estimées. Une bonne correspondance ne garantit donc pas que les détails cachés soient exacts.
