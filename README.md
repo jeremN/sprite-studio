@@ -11,6 +11,8 @@
 5. Choisis **Segmentation** dans le menu d’affichage 3D pour inspecter les parties du corps. Les ajouts en rose correspondent aux pixels masqués estimés. Exporte les couches visibles et reconstruites en deux planches PNG. Le [guide](sprite/LISEZ-MOI.md) détaille leur ordre.
 6. Passe de **Anatomie** à **Vêtements** pour vérifier les sept couches, réaffecter une couleur et exporter une pièce de la tenue animée.
 
+7. Dans **Tenue 3D**, enregistre un vêtement au format `.piece.json`, essaie-le sur un second personnage et exporte les pièces séparées sur le même squelette avec **Tenue articulée · GLB**.
+
 Pour comparer les personnages, ouvre [Rotation.html](sprite/Rotation.html) après téléchargement. [Clairiere.html](sprite/Clairiere.html) permet de les jouer avec les flèches ou ZQSD. Les deux démonstrations sont autonomes.
 
 ## Exports

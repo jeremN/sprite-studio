@@ -37,13 +37,22 @@
 <div class=layout>
 <div class=main3>
 <div id=viewport><canvas id=view3></canvas><canvas id=duo3 hidden></canvas>
-<div class=toolbar><select id=display3 aria-label="Affichage"><option>Volume + os</option><option>Volume</option><option>Os seuls</option><option>Pixels + repères</option><option>Original + animé</option><option>8 directions</option><option>Segmentation</option></select><button id=rest3>Pose neutre</button><button id=compare3>Comparer</button><button id=turn3>Rotation</button><div class=grow></div><button id=center3>Recentrer</button></div>
+<div class=toolbar><select id=display3 aria-label="Affichage"><option>Volume + os</option><option>Volume</option><option>Os seuls</option><option>Pixels + repères</option><option>Original + animé</option><option>8 directions</option><option>Segmentation</option><option>Tenue 3D</option></select><button id=rest3>Pose neutre</button><button id=compare3>Comparer</button><button id=turn3>Rotation</button><div class=grow></div><button id=center3>Recentrer</button></div>
 <div id=source3><canvas id=ref3></canvas><small id=label3></small></div>
 <div id=pair3 hidden><div><canvas id=original3></canvas>Source</div><div><canvas id=animated3></canvas>Animation</div><small id=compareLabel></small></div>
 <span id=quality class=badge></span></div>
 <div class=timeline><div class=row><button class=accent id=run3>Pause</button><button id=smooth3 title="Interpoler les poses entre les images">Fluide</button><select id=action3 aria-label="Mouvement"></select><div class=grow></div><button id=new3 title="Créer un mouvement">＋ Créer</button><button id=readMotion title="Importer un mouvement">Importer</button><input id=motionFile type=file accept=".json" hidden><select id=speed3 aria-label="Cadence"></select></div><div id=createMotion class=row hidden><input id=newName maxlength=30 placeholder="Nom du mouvement"><button id=makeMotion>Créer une boucle</button></div><div id=frames3></div></div>
 </div>
 <aside><h2>Vues de référence</h2><div id=views3></div><p id=score3></p><label><input id=poseAI type=checkbox checked> Estimation anatomique par IA</label><label><input id=texture3 type=checkbox checked> Projeter les couleurs de chaque vue</label><small>Pour l’aperçu et les PNG. Décoche pour voir les couleurs fixes du GLB.</small><hr>
+<div id=gearPanel hidden><h2>Tenue 3D</h2>
+<select id=slot3 class=wide aria-label="Pièce 3D"></select>
+<p id=pieceName3 role=status></p>
+<label><input id=solo3 type=checkbox> Isoler dans l’aperçu</label>
+<button class=wide id=savePiece3>Enregistrer la pièce · JSON</button>
+<input id=pieceFile3 type=file accept=".json" hidden>
+<button class="wide accent" id=loadPiece3>Essayer une pièce…</button>
+<button class=wide id=restorePiece3>Rétablir cette pièce</button>
+<small>Le GLB et les planches 3D exportent la tenue complète. Les vues sources restent intactes.</small><hr></div>
 <div id=partsPanel hidden><h2>Segmentation</h2>
 <select id=cut3 class=wide aria-label="Découpage"><option>Anatomie</option><option>Vêtements</option></select>
 <select id=part3 class=wide aria-label="Partie du personnage"></select>

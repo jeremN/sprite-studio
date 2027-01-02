@@ -1,3 +1,4 @@
+import {originals,validPiece,compatible,assemble} from './equipment.js'
 import {wardrobe,garments,zones} from './wardrobe.js'
 import {layers,parts,swatches} from './anatomy.js'
 import playground from './playground.html'
@@ -156,6 +157,80 @@ click('motionSheet3',()=>{
   status('32 directions × 8 poses · '+size+' px par case.')
  }finally{dirty=true}
 })
+const modular=()=>el('display3').selectedIndex===7
+function dropPieces(){
+ if(!model?.pieces)return
+ scene.remove(model.pieces)
+ for(const m of model.pieces.children)m.geometry.dispose()
+ model.pieces=null
+}
+function pieces(){
+ if(!model.pieces){
+  costume()
+  model.base=originals(model,state.title)
+  model.pieces=assemble(model,model.base,state.settings.gear3)
+  scene.add(model.pieces)
+  const menu=el('slot3'),old=menu.value===''?2:Number(menu.value)
+  menu.replaceChildren(...model.base.map((p,i)=>{
+   const option=new Option(garments[i],i)
+   option.disabled=!p.cells.length
+   return option
+  }))
+  menu.value=menu.options[old].disabled?menu.querySelector('option:enabled').value:old
+  describePiece()
+ }
+ return model.pieces
+}
+function describePiece(){
+ const i=+el('slot3').value,asset=state.settings.gear3[i]
+ const wear=asset&&compatible(asset,model.base[i])
+ el('pieceName3').textContent=wear?'Pièce de '+asset.name:asset?'Pièce incompatible avec ce découpage':'Pièce d’origine'
+ el('restorePiece3').disabled=!asset
+ el('savePiece3').disabled=i===0||!!asset&&!wear
+ el('savePiece3').textContent='Enregistrer la pièce · JSON'
+ dirty=true
+}
+el('slot3').onchange=describePiece
+el('solo3').onchange=()=>dirty=true
+click('savePiece3',()=>{
+ const i=+el('slot3').value,p=state.settings.gear3[i]||model.base[i]
+ state.download(new Blob([JSON.stringify(p)],{type:'application/json'}),state.title+'-'+i+'.piece.json')
+})
+click('restorePiece3',()=>{
+ delete state.settings.gear3[el('slot3').value]
+ dropPieces();pieces();dirty=true
+})
+click('loadPiece3',()=>el('pieceFile3').click())
+el('pieceFile3').onchange=async e=>{
+ const file=e.target.files[0],current=model
+ e.target.value=''
+ if(!file)return
+ try{
+  if(file.size>6000000)throw Error('Fichier trop volumineux.')
+  const piece=JSON.parse(await file.text())
+  if(current!==model||!panel.open)return
+  if(!validPiece(piece))throw Error('Choisis une pièce .piece.json de Sprite Studio.')
+  if(!compatible(piece,model.base[piece.slot]))throw Error('Aucun emplacement compatible pour cette pièce.')
+  state.settings.gear3[piece.slot]=piece
+  el('slot3').value=piece.slot
+  dropPieces();pieces();dirty=true
+ }catch(err){
+  if(current===model)el('pieceName3').textContent=err.message
+ }
+}
+// Use a detached rig for asynchronous export. The editor keeps its own
+// bone hierarchy and can be reopened while the GLB is being serialized.
+function dressedRig(){
+ const root=new T.Group(),hips=model.bones[0].clone()
+ root.name='Outfit'
+ root.add(hips)
+ const skeleton=new T.Skeleton(model.bones.map(b=>hips.getObjectByName(b.name)),model.mesh.skeleton.boneInverses.map(m=>m.clone()))
+ for(const item of pieces().children){
+  const copy=item.clone()
+  copy.visible=true;copy.bind(skeleton,item.bindMatrix);root.add(copy)
+ }
+ return root
+}
 const clothing=()=>el('cut3').selectedIndex===1
 const labels=()=>clothing()?garments:parts.slice(0,partCount())
 const undoInks=[]
@@ -204,13 +279,13 @@ click('moveInk3',()=>{
  const rules=state.settings.outfit3
  undoInks.push([selectedInk,rules[selectedInk]])
  rules[selectedInk]=el('target3').selectedIndex
- model.outfit=null;dirty=true
+ model.outfit=null;dropPieces();dirty=true
 })
 click('undoInk3',()=>{
  const [key,prev]=undoInks.pop(),rules=state.settings.outfit3
  if(prev===undefined)delete rules[key]
  else rules[key]=prev
- model.outfit=null;dirty=true
+ model.outfit=null;dropPieces();dirty=true
 })
 click('wearMotion3',()=>{
  costume()
@@ -362,7 +437,16 @@ function draw(){
  pose(model,neutral?-1:motion,step+phase,amp(),keys)
  const mode=el('display3').selectedIndex
  el('partsPanel').hidden=mode!==6
- model.mesh.visible=mode!==2;helpers.visible=mode!==1
+ const dressed=modular(),flat=mode>=3&&!dressed
+ el('gearPanel').hidden=!dressed
+ el('texture3').disabled=dressed
+ el('glb3').textContent=dressed?'Tenue articulée · GLB':'Modèle animé · GLB'
+ if(dressed){
+  const group=pieces()
+  for(const item of group.children)item.visible=!el('solo3').checked||item.userData.slot===+el('slot3').value
+ }
+ if(model.pieces)model.pieces.visible=dressed
+ model.mesh.visible=mode!==2&&!dressed;helpers.visible=mode!==1&&!dressed
  if(helpers.visible){
   dots.forEach((v,i)=>{
    v.position.setFromMatrixPosition(model.bones[i].matrixWorld)
@@ -386,13 +470,13 @@ function draw(){
   el('quality').textContent='Silhouette '+state.short[i]+' · '+model.scores[i]+' %'
  }
  const duo=el('duo3')
- duo.hidden=mode<3;view.style.opacity=mode>=3?'0':'1'
- el('source3').hidden=mode>=3||!el('pair3').hidden
- el('pair3').style.visibility=mode>=3?'hidden':''
+ duo.hidden=!flat;view.style.opacity=flat?'0':'1'
+ el('source3').hidden=flat||!el('pair3').hidden
+ el('pair3').style.visibility=flat?'hidden':''
  el('compare3').disabled=mode>=3
  el('quality').hidden=mode>=3
- if(mode>=3){drawPair((-controls.getAzimuthalAngle()*4/PI+8)%8,mode);dirty=false;return}
- model.project(el('texture3').checked?(-controls.getAzimuthalAngle()*4/PI+8)%8:-1)
+ if(flat){drawPair((-controls.getAzimuthalAngle()*4/PI+8)%8,mode);dirty=false;return}
+ model.project(!dressed&&el('texture3').checked?(-controls.getAzimuthalAngle()*4/PI+8)%8:-1)
  comparison();renderer.render(scene,camera);dirty=false
 }
 function tick(t,id){
@@ -432,8 +516,9 @@ async function glb(){
   const tracks=animations(model,amp(),fps(),keys)
   model.mesh.visible=true;model.project(-1)
   pose(model,-1,0,amp(),keys)
-  const data=await new GLTFExporter().parseAsync(model.mesh,{binary:true,animations:tracks,onlyVisible:false})
-  state.download(new Blob([data],{type:'model/gltf-binary'}),state.title+'.glb')
+  const dressed=modular(),title=state.title
+  const data=await new GLTFExporter().parseAsync(dressed?dressedRig():model.mesh,{binary:true,animations:tracks,onlyVisible:false})
+  state.download(new Blob([data],{type:'model/gltf-binary'}),title+(dressed?'-tenue':'')+'.glb')
   status('GLB généré · '+model.bones.length+' os et '+clips.length+' mouvements.')
  }catch(err){status(err.message)}finally{button.disabled=false;dirty=true}
 }
@@ -459,7 +544,7 @@ function sheet(neutralSheet,pixels=false){
  cv.width=w*8;cv.height=w*rows
  const cam=new T.OrthographicCamera(-1.18,1.18,1.18,-1.18,.01,30)
  const target=new T.Vector3(0,.9,0),ratio=renderer.getPixelRatio()
- const original=model.mesh.material
+ const original=model.mesh.material,dressed=modular()
  if(pixels){
   crisp??=new T.WebGLRenderer({alpha:true,antialias:false,preserveDrawingBuffer:true})
   const extent=Math.max(2.15,w*model.scale,envelope().span)
@@ -476,8 +561,9 @@ function sheet(neutralSheet,pixels=false){
  const lighting=scene.children.filter(c=>c.isLight)
  try{
   // Lock the light relative to the camera so the rear views stay legible.
-  grid.visible=helpers.visible=false;model.mesh.visible=true
+  grid.visible=helpers.visible=false;model.mesh.visible=!dressed
   if(pixels)model.mesh.material=new T.MeshBasicMaterial({vertexColors:true})
+  if(dressed)for(const item of pieces().children){item.visible=true;item.material=model.mesh.material}
   output.setPixelRatio(1);output.setSize(w,w,false)
   for(let y=0;y<rows;y++)for(let x=0;x<8;x++){
    const yaw=-(neutralSheet?x:y)*PI/4,tilt=neutralSheet?[0,PI/4,-PI/4][y]:0
@@ -487,17 +573,19 @@ function sheet(neutralSheet,pixels=false){
    pose(model,neutralSheet?-1:motion,x,amp(),keys);output.render(scene,cam)
    g.drawImage(output.domElement,w*x,w*y)
   }
-  const filename=state.title+(pixels?'-pixels-':'-3D-')+(neutralSheet?'24-vues':clips[motion])+'.png'
+  const filename=state.title+(dressed?'-tenue':'')+(pixels?'-pixels-':'-3D-')+(neutralSheet?'24-vues':clips[motion])+'.png'
   cv.toBlob(blob=>state.download(blob,filename))
   status('PNG transparent · cases de '+w+' × '+w+' px.')
  }finally{
   if(pixels){model.mesh.material.dispose();model.mesh.material=original}
+  if(dressed)for(const item of pieces().children)item.material=original
   grid.visible=true;lighting[1].position.set(3,6,5)
   renderer.setPixelRatio(ratio);resize();dirty=true
  }
 }
 function dispose(){
  if(!model)return
+ dropPieces()
  scene.remove(model.mesh);model.mesh.geometry.dispose();model.mesh.material.dispose();model.mesh.skeleton.dispose()
  helpers.children.forEach(o=>{o.geometry.dispose();o.material.dispose()});helpers.clear()
  model=null
@@ -596,6 +684,8 @@ function open(input){
  el('pixels3').textContent='Pixel art · '+state.n+' × '+state.n+' px';el('speed3').value=fps();el('action3').selectedIndex=motion
  el('joint3').replaceChildren(...model.joints.map(j=>new Option(j.label)))
  input.settings.outfit3=Object.fromEntries(Object.entries(input.settings.outfit3||{}).filter(([k,v])=>/^[0-6]-[0-9]{1,10}$/.test(k)&&Number.isInteger(v)&&v>=0&&v<garments.length))
+ input.settings.gear3=Object.fromEntries(Object.entries(input.settings.gear3||{}).filter(([k,p])=>validPiece(p)&&String(p.slot)===k))
+ el('solo3').checked=false;el('slot3').replaceChildren()
  undoInks.length=0;el('cut3').selectedIndex=0;updateCut()
  el('display3').selectedIndex=0
  status('Estimation à partir des 8 silhouettes. Les zones cachées sont approximatives.')
@@ -614,6 +704,7 @@ el('speed3').onchange=()=>{el('fps').value=el('speed3').value;state.settings.fps
 el('joint3').onchange=()=>{selected=el('joint3').selectedIndex;running=false;update()}
 el('texture3').onchange=()=>dirty=true
 el('display3').onchange=()=>{
+ if(modular()){changeMode(false);el('pair3').hidden=true}
  if(el('display3').selectedIndex===6){running=false;turning=false;editing=false;changeMode(false);update()}
  dirty=true
 }

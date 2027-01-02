@@ -53,3 +53,9 @@ Après les deux parcours de `test_angles.py`, effectue ces vérifications pour c
 Pour les deux sorties de `test_angles.py`, lance `python tests/test_wardrobe.py DOSSIER_8_VUES DOSSIER_FACE`. Le test superpose les sept couches en pose neutre puis sur les 64 cases de la marche. Il vérifie l’égalité avec les pixels visibles, l’absence de doublons, le déplacement d’une couleur et son annulation, le maintien de la palette et la présence de volumes intérieurs supplémentaires. Les fichiers `Outfit`, `Dressed` et `Wardrobe` permettent de contrôler visuellement le découpage. Une recomposition exacte ne garantit pas que chaque pixel appartient à la bonne pièce de la tenue.
 
 Avec `python tests/test_outfit_project.py DOSSIER`, ouvre les deux projets générés par `test_angles.py`, déplace une couleur et compare les couches avant et après sauvegarde puis réouverture.
+
+## Échange de pièces 3D
+
+Pour chacun des deux dossiers créés par `test_angles.py`, lance `python tests/test_equipment.py DOSSIER SORTIE` avec une sortie distincte. Le test ouvre les projets, vérifie le refus des pièces sans emplacement, échange les hauts, les manches et les bottes dans les deux sens et compare les planches rendues après réouverture et réinitialisation. Les fichiers d’origine et les variantes `-swap` sont conservés dans SORTIE.
+
+Avec Blender 4.3, exécute `blender -b --factory-startup --python-exit-code 1 --python tests/blender_equipment.py -- SORTIE_VUES SORTIE_FACE`. Le test importe les huit GLB, vérifie le squelette commun, les poids et la couleur des sommets, puis mesure la déformation et le raccord des cinq animations de chaque modèle.

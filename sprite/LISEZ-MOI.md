@@ -24,7 +24,20 @@ Le découpage combine les distances aux os, la profondeur observée dans chaque 
 3. **Tenue visible · PNG** et **Tenue reconstituée · PNG** donnent huit colonnes et sept lignes. De haut en bas, les lignes représentent le corps et le visage, le casque, le haut et le col, les manches et les gants, le bas, les bottes et l’accessoire arrière. Une ligne reste transparente si la catégorie est absente.
 4. **Couche animée · PNG** extrait uniquement la couche sélectionnée, avec huit directions en lignes et huit poses en colonnes. Exporte les différentes couches avec les mêmes réglages pour pouvoir les superposer sans décalage. Dans le pack, les fichiers `Wear0` à `Wear6` suivent le même ordre et correspondent à la marche.
 
-Le classement estime les vêtements à partir des os, de la hauteur, de la profondeur et des couleurs communes aux huit vues. Il reconnaît surtout les casques qui partagent les tons métalliques du plastron. Une capuche, des cheveux gris ou des tons identiques sur les mains et les gants peuvent nécessiter une correction. Le découpage produit des couches PNG et conserve le squelette commun dans le GLB. Une couche visible ne contient pas la peau cachée sous les vêtements.
+Le classement estime les vêtements à partir des os, de la hauteur, de la profondeur et des couleurs communes aux huit vues. Il reconnaît surtout les casques qui partagent les tons métalliques du plastron. Une capuche, des cheveux gris ou des tons identiques sur les mains et les gants peuvent nécessiter une correction. Le découpage produit des couches PNG. La vue Tenue 3D utilise les mêmes règles pour répartir les volumes. Une couche visible ne contient pas la peau cachée sous les vêtements.
+
+## Échanger des pièces en 3D
+
+Dans le pack, ouvre un projet `-swap.sprite.json` du dossier **Tenues-3D**, puis choisis **Squelette 3D** et **Tenue 3D**. Les hauts, manches et bottes ont déjà été échangés. Le sous-dossier **Pieces** contient les éléments réutilisables. Le dossier **Depuis-la-face** propose le même essai à partir des vues générées localement.
+
+1. Dans **Squelette 3D**, sélectionne **Tenue 3D** dans le menu d’affichage. Choisis une pièce. **Isoler dans l’aperçu** permet de vérifier ses contours pendant la lecture. Le corps reste attaché à son personnage.
+2. Clique sur **Enregistrer la pièce · JSON**. Le fichier `.piece.json` contient le volume et les couleurs au repos. Les numéros 1 à 6 désignent respectivement le casque, le haut, les manches, le bas, les bottes et l’accessoire arrière.
+3. Ouvre le second personnage, reviens dans **Tenue 3D**, puis clique sur **Essayer une pièce…**. Le fichier sélectionne son emplacement automatiquement. Essaie par exemple le haut du chevalier sur Nox, puis ses manches et ses bottes. Choisis **Rétablir cette pièce** pour retirer uniquement le remplacement sélectionné.
+4. Clique sur **Enregistrer** pour conserver les pièces dans le projet. Après réouverture, retourne dans **Tenue 3D** pour les voir. Le projet embarque les données des pièces et fonctionne sans les fichiers externes.
+
+Les volumes sont ajustés séparément pour chaque membre à partir du découpage de la tenue d’origine. Les vêtements reprennent les poids du squelette du personnage qui les porte. Le moteur conserve la surface de contact du personnage, complète les écarts avec les couleurs du vêtement importé et accepte un relief supplémentaire d’un voxel. Les parties sans équivalent gardent leur apparence initiale. Un emplacement absent reste indisponible. Des proportions très différentes peuvent étirer les motifs ou provoquer des intersections. Contrôle le résultat de profil et de dos. Les corrections de **Segmentation** modifient la répartition des voxels, donc aussi la coupe des pièces.
+
+Dans **Tenue 3D**, **Tenue articulée · GLB** produit un seul squelette animé avec des maillages distincts. Les planches **Pixel art · 8 × 8**, **Animation 8 × 8 · PNG** et **24 vues neutres · PNG** utilisent aussi la tenue complète, même en mode isolé. Les autres modes gardent le modèle d’origine. Les exports obtenus directement à partir des dessins, notamment la palette d’origine, les 32 directions et la démo jouable, conservent les couleurs des dessins.
 
 ### Reporter des détails sur les diagonales
 

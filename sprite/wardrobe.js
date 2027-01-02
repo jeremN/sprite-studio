@@ -54,13 +54,14 @@ export function wardrobe(model,rules){
   if(h<waist-.025&&z!==6)return 4
   return 2
  }
+ model.classify=(s,c)=>rules[keyFor(s.part,c)]??predict(s,c)
  const layers=surfaces.map(({cloud,o,n})=>{
   const pixels=new Uint32Array(o.data.buffer,o.data.byteOffset,n*n)
   const rows=garments.map(()=>({visible:new Uint32Array(n*n),full:new Uint32Array(n*n),keys:new Set()}))
   const depth=rows.map(()=>new Float32Array(n*n).fill(-Infinity))
   for(const s of cloud){
    const k=s.color/4,c=s.ink??pixels[k],key=keyFor(s.part,c)
-   const label=rules[key]??predict(s,c)
+   const label=model.classify(s,c)
    s.garment=label
    const row=rows[label]
    row.keys.add(key)

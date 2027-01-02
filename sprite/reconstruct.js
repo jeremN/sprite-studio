@@ -253,7 +253,7 @@ function assign(v,joints,h){
 
 function materialize(vol,joints,obs,h){
  const {cells,id}=vol,positions=[],colors=[],indices=[],weights=[],triangles=[]
- const scale=1.6/h,faces=[]
+ const scale=1.6/h,faces=[],paint=new Map()
  for(const v of cells.values())v.bone=assign(v,joints,h)
  const atlas=segment(vol,joints,obs,h)
  const linear=Array.from({length:256},(_,i)=>new T.Color().setRGB(i/255,0,0,T.SRGBColorSpace).r)
@@ -306,7 +306,8 @@ function materialize(vol,joints,obs,h){
  const {extra,shells}=overlaps(vol,group)
  const expanded=atlas.list.concat(extra)
  let ymin=h,ymax=0
- for(const {x,y,z,bone,part,ink,inferred} of expanded){
+ for(const cell of expanded){
+  const {x,y,z,bone,part,ink,inferred}=cell
   // Estimate the local surface normal over several voxels. All faces of
   // a stepped diagonal sample a common reference instead of alternating stripes.
   let nx=0,nz=0,estimated=false
@@ -338,6 +339,8 @@ function materialize(vol,joints,obs,h){
    const fill=neighbor&&ink!==undefined?ink:undefined
    const rgb=fill??(o?new Uint32Array(o.data.buffer,o.data.byteOffset+colorIndex,1)[0]:ink)
    if(rgb===undefined)continue
+   if(!paint.has(cell))paint.set(cell,Array(6).fill(null))
+   paint.get(cell)[2*axis+(sign>0?1:0)]=rgb&0xffffff
    faces.push([x+.5,y+.5,z+.5,part])
    let start=positions.length/3
    for(let i=0;i<4;i++){
@@ -434,7 +437,7 @@ function materialize(vol,joints,obs,h){
   mark(sign<0?4:7,'x',sign,joints[2].pos.y-.04*h)
   mark(sign<0?12:15,'z',1,.04*h)
  }
- return {mesh,bones,markers,project,overlapCount:extra.length,surface:makeSurface(expanded,obs,h,scale,skin,atlas),rest:bones.map(b=>b.position.clone()),joints,scale,count:cells.size,ymin,ymax}
+ return {mesh,bones,markers,project,volume:{expanded,group,skin,paint},overlapCount:extra.length,surface:makeSurface(expanded,obs,h,scale,skin,atlas),rest:bones.map(b=>b.position.clone()),joints,scale,count:cells.size,ymin,ymax}
 }
 
 export function reconstruct(views,rigs,pins={},blend=.56){
