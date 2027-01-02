@@ -77,3 +77,5 @@ Après les deux parcours de `test_angles.py`, exécute `python tests/test_origin
 Avec `python tests/test_tip.py DOSSIER_VUES DOSSIER_FACE`, vérifie aussi la conservation des corrections de l’extrémité arrière de Nox dans les projets et les mouvements réimportés.
 
 Pour isoler l’effet du dernier passage de stabilisation des planches animées, utilise `python tests/test_cycle.py AVANT_VUES AVANT_FACE APRES_VUES APRES_FACE` avec la version f0e6d73 comme point de départ. Le test compare les pixels opaques isolés entre deux angles, entre deux poses, puis à la fois entre deux angles et deux poses. Il exige que les huit directions de base, les contours et la transparence soient conservés. Une alternance de couleurs peut aussi correspondre à un vrai détail en mouvement.
+
+Avec `python tests/test_hidden.py DOSSIER_VUES DOSSIER_FACE`, contrôle la couleur des surfaces cachées avant projection. Le test regroupe les points par position 3D et partie anatomique et exige une seule couleur par groupe sur les huit angles.

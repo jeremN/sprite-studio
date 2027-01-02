@@ -76,15 +76,37 @@ export function segment({cells,id},joints,obs,h){
  list.forEach((v,i)=>{
   v.ink=undefined;v.distance=Infinity
   if(!samples[i].length)return
-  v.ink=samples[i][0];v.distance=0;queue.push(v)
+  v.distance=0;queue.push(v)
  })
  for(let k=0;k<queue.length;k++){
   const v=queue[k]
   for(const q of neighbors[v.slot]){
    if(q.part!==v.part)continue
    const d=v.distance+(v.y===q.y?1:3)
-   if(d<q.distance){q.ink=v.ink;q.distance=d;queue.push(q)}
+   if(d<q.distance){q.distance=d;queue.push(q)}
   }
+ }
+ // Paint once per voxel, independent of the direction being rendered.
+ // An observed voxel votes only for its own colors. Break ties with
+ // adjacent observations on the same part, favoring horizontal bands.
+ const ordered=list.filter(v=>Number.isFinite(v.distance)).sort((a,b)=>a.distance-b.distance)
+ for(const v of ordered){
+  const tally=new Map()
+  function vote(c,w){tally.set(c,(tally.get(c)||0)+w)}
+  for(const c of samples[v.slot])vote(c,32)
+  for(const q of neighbors[v.slot]){
+   if(q.part!==v.part)continue
+   const level=q.y===v.y
+   if(!v.distance){
+    const colors=samples[q.slot]
+    for(const c of colors)if(tally.has(c))vote(c,(level?2:1)/colors.length)
+   }else if(q.distance<v.distance){
+    const slack=q.distance+(level?1:3)-v.distance
+    vote(q.ink,(level?2:1)/(1+slack))
+   }
+  }
+  let best=0
+  for(const [color,w] of tally)if(w>best){best=w;v.ink=color}
  }
  // Disconnected pieces cannot be reached by the flood. Use the most
  // frequent observed color of this part, never a neighboring occluder.

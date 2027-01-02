@@ -119,47 +119,6 @@ export function makeSurface(cells,observations,height,scale,skin,atlas){
   const rays=Array.from(owner,(id,k)=>id<0?null:{depth:depth[k],bone:atlas.list[id].bone})
   return maps[index]={rays,colors}
  }
- // Find an observation where the hidden surface is actually exposed.
- // Prefer nearby cameras, then the least depth discrepancy in voxel units.
- function observed(cell,index){
-  if(cell.slot===undefined||cell.distance!==0)return
-  const support=new Map()
-  for(const offset of [1,-1,2,-2,3,-3,4]){
-   const j=(index+offset+8)%8,o=observations[j]
-   const k=o.pixel((cell.x+.5)*o.c+(cell.z+.5)*o.s,cell.y+.5)/4
-   const image=atlas.images[j]
-   if(k<0||image.owner[k]!==cell.slot)continue
-   const ink=image.colors[k]
-   support.set(ink,(support.get(ink)||0)+1/(1+Math.abs(offset)*.35))
-  }
-  let pick,weight=0
-  for(const [ink,value] of support)if(value>weight){pick=ink;weight=value}
-  return pick
- }
- function recover(p,bone,index,n){
-  const votes=new Map()
-  const group=partOf[bone]
-  for(let offset of [1,-1,2,-2,3,-3,4,0]){
-   const j=(index+offset+8)%8,o=observations[j]
-   const {rays,colors}=visibility(j)
-   const x=Math.floor(o.center+(p.x*o.c+p.z*o.s)*o.factor)
-   const y=Math.floor(o.bottom-p.y*o.factor)
-   const depth=p.z*o.c-p.x*o.s
-   if(y<0||y>=n)continue
-   let best=Infinity,ink
-   for(let dx=-2;dx<=2;dx++){
-    if(x+dx<0||x+dx>=n)continue
-    const k=y*n+x+dx,r=rays[k]
-    if(!r||partOf[r.bone]!==group||o.data[k*4+3]<120)continue
-    const score=Math.abs(r.depth-depth)+Math.abs(offset)*.45+Math.abs(dx)*1.6
-    if(score<best){best=score;ink=colors[k]}
-   }
-   if(best<=Math.max(3,height*.14))votes.set(ink,(votes.get(ink)||0)+1/(1+best)**2)
-  }
-  let pick,weight=0
-  for(const [color,value] of votes)if(value>weight){pick=color;weight=value}
-  return pick
- }
  return function surface(index){
   if(cache[index])return cache[index]
   const o=observations[index],n=Math.sqrt(o.data.length/4),cloud=[]
@@ -199,10 +158,8 @@ export function makeSurface(cells,observations,height,scale,skin,atlas){
    hidden.set(id,{p:p.multiplyScalar(scale),a,b,t,color:k*4,depth:z,bone:v.bone,part:v.part,cell:v,hidden:true})
   }
   for(const layer of hidden.values()){
-   const cell=layer.cell
-   const direct=observed(cell,index)
-   layer.observed=direct!==undefined
-   const ink=direct??(cell.inferred?cell.ink:recover(layer.p.clone().divideScalar(scale),layer.bone,index,n)??cell.ink)
+   const {ink,distance}=layer.cell
+   layer.observed=distance===0
    delete layer.cell
    if(ink!==undefined){layer.ink=ink;cloud.push(layer)}
   }
