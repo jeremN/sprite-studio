@@ -59,3 +59,9 @@ Avec `python tests/test_outfit_project.py DOSSIER`, ouvre les deux projets gén�
 Pour chacun des deux dossiers créés par `test_angles.py`, lance `python tests/test_equipment.py DOSSIER SORTIE` avec une sortie distincte. Le test ouvre les projets, vérifie le refus des pièces sans emplacement, échange les hauts, les manches et les bottes dans les deux sens et compare les planches rendues après réouverture et réinitialisation. Les fichiers d’origine et les variantes `-swap` sont conservés dans SORTIE.
 
 Avec Blender 4.3, exécute `blender -b --factory-startup --python-exit-code 1 --python tests/blender_equipment.py -- SORTIE_VUES SORTIE_FACE`. Le test importe les huit GLB, vérifie le squelette commun, les poids et la couleur des sommets, puis mesure la déformation et le raccord des cinq animations de chaque modèle.
+
+## Mesure géométrique indépendante
+
+Exécute `python tests/geometry.py DOSSIER_VUES DOSSIER_FACE` sur les deux sorties de `test_angles.py`. Chaque fichier `geometry.json` compare les faces du maillage GLB classique en pose de repos aux huit vues du projet, en ordre S, SE, E, NE, N, NO, O, SO. Le test utilise les faces quadrangulaires triangulées du studio, une caméra orthographique horizontale, le centrage de la tête et la ligne de sol du dessin. Les pixels projetés hors du cadre comptent comme excédent. La moyenne donne le même poids aux huit vues. Les mesures initiales sont conservées dans `geometry-baseline.json`.
+
+Pour le parcours depuis une seule face, les sept autres dessins sont des estimations. Cette mesure évalue la cohérence du volume avec ces dessins. Elle ne permet pas de déduire la forme réelle d’un dos jamais observé.
