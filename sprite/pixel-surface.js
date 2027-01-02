@@ -121,6 +121,21 @@ export function makeSurface(cells,observations,height,scale,skin,atlas){
  }
  // Find an observation where the hidden surface is actually exposed.
  // Prefer nearby cameras, then the least depth discrepancy in voxel units.
+ function observed(cell,index){
+  if(cell.slot===undefined||cell.distance!==0)return
+  const support=new Map()
+  for(const offset of [1,-1,2,-2,3,-3,4]){
+   const j=(index+offset+8)%8,o=observations[j]
+   const k=o.pixel((cell.x+.5)*o.c+(cell.z+.5)*o.s,cell.y+.5)/4
+   const image=atlas.images[j]
+   if(k<0||image.owner[k]!==cell.slot)continue
+   const ink=image.colors[k]
+   support.set(ink,(support.get(ink)||0)+1/(1+Math.abs(offset)*.35))
+  }
+  let pick,weight=0
+  for(const [ink,value] of support)if(value>weight){pick=ink;weight=value}
+  return pick
+ }
  function recover(p,bone,index,n){
   const votes=new Map()
   const group=partOf[bone]
@@ -181,10 +196,14 @@ export function makeSurface(cells,observations,height,scale,skin,atlas){
    if(v.part===partOf[rays[k].bone]||z<=(hidden.get(id)?.depth??-Infinity))continue
    const p=new T.Vector3(v.x+.5,v.y+.5,v.z+.5)
    const [a,b,t]=skin(p.toArray(),v.bone)
-   hidden.set(id,{p:p.multiplyScalar(scale),a,b,t,color:k*4,depth:z,bone:v.bone,part:v.part,fallback:v.ink,inferred:v.inferred,hidden:true})
+   hidden.set(id,{p:p.multiplyScalar(scale),a,b,t,color:k*4,depth:z,bone:v.bone,part:v.part,cell:v,hidden:true})
   }
   for(const layer of hidden.values()){
-   const ink=layer.inferred?layer.fallback:recover(layer.p.clone().divideScalar(scale),layer.bone,index,n)??layer.fallback
+   const cell=layer.cell
+   const direct=observed(cell,index)
+   layer.observed=direct!==undefined
+   const ink=direct??(cell.inferred?cell.ink:recover(layer.p.clone().divideScalar(scale),layer.bone,index,n)??cell.ink)
+   delete layer.cell
    if(ink!==undefined){layer.ink=ink;cloud.push(layer)}
   }
   const mask=new Uint8Array(n*n)

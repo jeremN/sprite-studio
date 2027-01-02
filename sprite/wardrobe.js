@@ -57,7 +57,7 @@ export function wardrobe(model,rules){
  model.classify=(s,c)=>rules[keyFor(s.part,c)]??predict(s,c)
  const layers=surfaces.map(({cloud,o,n})=>{
   const pixels=new Uint32Array(o.data.buffer,o.data.byteOffset,n*n)
-  const rows=garments.map(()=>({visible:new Uint32Array(n*n),full:new Uint32Array(n*n),keys:new Set()}))
+  const rows=garments.map(()=>({visible:new Uint32Array(n*n),full:new Uint32Array(n*n),observed:new Uint8Array(n*n),keys:new Set()}))
   const depth=rows.map(()=>new Float32Array(n*n).fill(-Infinity))
   for(const s of cloud){
    const k=s.color/4,c=s.ink??pixels[k],key=keyFor(s.part,c)
@@ -67,7 +67,7 @@ export function wardrobe(model,rules){
    row.keys.add(key)
    if(!s.hidden)row.full[k]=row.visible[k]=c
    else if(!row.visible[k]&&s.depth>depth[label][k]){
-    row.full[k]=c
+    row.full[k]=c;row.observed[k]=+s.observed
     depth[label][k]=s.depth
    }
   }

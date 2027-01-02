@@ -71,3 +71,7 @@ Pour appliquer les critères de régression, lance `python tests/check_geometry.
 Exécute `python tests/topology.py DOSSIER_VUES DOSSIER_FACE` sur les GLB classiques pour contrôler le volume occupé. Le test reconstruit les voxels par balayage des faces orientées selon chacun des trois axes. Il exige trois résultats identiques et une seule composante reliée par les faces pour ces deux personnages. Ce dernier critère ne convient pas à un dessin avec un élément volontairement flottant.
 
 Après le contrôle géométrique, lance `python tests/test_diagnostic.py DOSSIER_VUES DOSSIER_FACE`. Le test compare les compteurs des 32 vues et les exports JSON avec les mesures du GLB. Il enregistre une capture de la direction la moins fidèle de chaque modèle et actualise les JSON du squelette dans les dossiers de test.
+
+Après les deux parcours de `test_angles.py`, exécute `python tests/test_origin.py DOSSIER_VUES DOSSIER_FACE`. Les masques anatomiques et vestimentaires doivent recouvrir exactement les pixels ajoutés. Le test vérifie que chaque couleur signalée en vert dans une couche anatomique existe dans cette même couche sous un autre angle.
+
+Avec `python tests/test_tip.py DOSSIER_VUES DOSSIER_FACE`, vérifie aussi la conservation des corrections de l’extrémité arrière de Nox dans les projets et les mouvements réimportés.

@@ -105,10 +105,10 @@ export function segment({cells,id},joints,obs,h){
 export function layers(surface){
  const {cloud,n,o}=surface
  const source=new Uint32Array(o.data.buffer,o.data.byteOffset,n*n)
- const rows=parts.map(()=>({visible:new Uint32Array(n*n),full:new Uint32Array(n*n)}))
+ const rows=parts.map(()=>({visible:new Uint32Array(n*n),full:new Uint32Array(n*n),observed:new Uint8Array(n*n)}))
  for(const s of cloud){
   const k=s.color/4,row=rows[s.part]
-  if(s.hidden){if(!row.visible[k])row.full[k]=s.ink}
+  if(s.hidden){if(!row.visible[k]){row.full[k]=s.ink;row.observed[k]=+s.observed}}
   else row.full[k]=row.visible[k]=source[k]
  }
  return rows

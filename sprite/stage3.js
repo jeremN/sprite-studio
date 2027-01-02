@@ -304,20 +304,23 @@ function atlasRows(d){
  return surface.layers??=layers(surface)
 }
 const partCount=()=>model.bones.length>16?11:10
-function exportLayers(complete){
+const recovered=0xffc2de6b,estimated=0xffb16aff
+function exportLayers(complete,mask=false){
  const n=state.n,cv=document.createElement('canvas'),g=cv.getContext('2d')
  cv.width=n*8;cv.height=n*labels().length
  for(let d=0;d<8;d++){
   const rows=atlasRows(d)
   for(let i=0;i<labels().length;i++){
    const pixels=complete?rows[i].full:rows[i].visible
-   g.putImageData(new ImageData(new Uint8ClampedArray(pixels.buffer),n,n),d*n,i*n)
+   const data=mask?pixels.map((c,k)=>!c||rows[i].visible[k]?0:rows[i].observed[k]?recovered:estimated):pixels
+   g.putImageData(new ImageData(new Uint8ClampedArray(data.buffer),n,n),d*n,i*n)
   }
  }
- const name=state.title+(clothing()?'-tenue':'')+(complete?'-parties-completes.png':'-parties-visibles.png')
+ const name=state.title+(clothing()?'-tenue':'')+(mask?'-origine.png':complete?'-parties-completes.png':'-parties-visibles.png')
  cv.toBlob(blob=>state.download(blob,name))
  status('8 vues · '+labels().length+' couches · '+n+' px par case.')
 }
+click('origin3',()=>exportLayers(true,true))
 click('layers3',()=>exportLayers(true));click('visible3',()=>exportLayers(false))
 el('part3').onchange=el('highlight3').onchange=()=>dirty=true
 function inspectParts(cv,g,w,h,n){
@@ -328,7 +331,7 @@ function inspectParts(cv,g,w,h,n){
  const scratch=document.createElement('canvas')
  scratch.width=scratch.height=n
  const ctx=scratch.getContext('2d')
- let seen=0,added=0
+ let seen=0,added=0,matched=0
  for(let r=0;r<labels().length;r++){
   ctx.fillStyle=swatches[r];ctx.fillRect(0,0,1,1)
   const color=new Uint32Array(ctx.getImageData(0,0,1,1).data.buffer)[0]
@@ -338,7 +341,8 @@ function inspectParts(cv,g,w,h,n){
   if(visible[k])seen++
   else if(full[k]){
    added++
-   if(el('highlight3').checked)result[k]=0xffb16aff
+   matched+=rows[i].observed[k]
+   if(el('highlight3').checked)result[k]=rows[i].observed[k]?recovered:estimated
   }
  }
  const size=Math.floor(Math.min(w/3-6,h-155)),y=Math.round((h-size)/2)
@@ -353,7 +357,7 @@ function inspectParts(cv,g,w,h,n){
   g.font='600 12px system-ui';g.fillStyle='#d5cfe9'
   g.fillText(['Découpage','Visible','Reconstitué'][col],x,y+size+23)
  })
- el('partInfo').textContent=seen+' px visibles · '+added+' px ajoutés'
+ el('partInfo').textContent=seen+' px visibles · '+matched+' repris · '+(added-matched)+' estimés'
  cv.points=[]
 }
 el('compareBack3').onchange=()=>dirty=true

@@ -34,7 +34,7 @@ with sync_playwright() as pw:
         page.click('#side2')
         page.wait_for_function("document.getElementById('side2').classList.contains('active')")
         page.screenshot(path=out/(name+'Parts.png'))
-        for button,tag in [('visible3','Visible'),('layers3','Full')]:
+        for button,tag in [('visible3','Visible'),('layers3','Full'),('origin3','Origin')]:
             with page.expect_download() as dl:
                 page.click('#'+button)
             dl.value.save_as(str(out/(name+tag+'.png')))
@@ -50,6 +50,7 @@ with sync_playwright() as pw:
             dl.value.save_as(str(out/(name+suffix+'.png')))
         save_layer('visible3','Outfit')
         save_layer('layers3','Dressed')
+        save_layer('origin3','DressOrigin')
         page.click('#moveInk3')
         save_layer('visible3','Edited')
         page.click('#undoInk3')
