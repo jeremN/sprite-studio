@@ -1,3 +1,4 @@
+import {fitHull,coverage} from './silhouette.js'
 import {estimate} from './front.js'
 import {segment,overlaps} from './anatomy.js'
 import {makeSurface} from './pixel-surface.js'
@@ -175,6 +176,7 @@ function volume(obs,h){
  // Discard isolated specks while retaining separate feet and accessories.
  for(let [key] of cells)if(![1,-1,pitch,-pitch,pitch*pitch,-pitch*pitch].some(k=>cells.has(key+k)))cells.delete(key)
  refine(cells,id,obs,h,r,pitch)
+ fitHull(cells,id,obs,h,pitch)
  return {cells,id}
 }
 
@@ -458,18 +460,7 @@ export function reconstruct(views,rigs,pins={},blend=.56){
  const model=withPins(pins)
  model.withPins=withPins
  model.height=h;model.prior=prior
- // Intersection over union of the reprojected silhouette and each input alpha mask.
- model.scores=obs.map(o=>{
-  let covered=new Set()
-  for(let {x,y,z} of vol.cells.values())covered.add(Math.floor((x+.5)*o.c+(z+.5)*o.s)+y*4*h)
-  let both=0,union=0
-  for(let y=0;y<h;y++)for(let u=-h;u<h;u++){
-   let seen=covered.has(u+y*4*h),hit=o.pixel(u+.5,y+.5)>=0
-   if(seen||hit)union++
-   if(seen&&hit)both++
-  }
-  return Math.round(100*both/Math.max(1,union))
- })
+ model.scores=coverage(vol.cells,obs)
  return model
 }
 export const clips=['Marche','Course','Repos','Saut']
