@@ -117,7 +117,8 @@ export function synthesize(src,{depth=1,neck=src.neck,rear=null,accessory=true,r
    const head=level<neck
    const parts=[]
    function part(a,b,kind,z,radius){
-    if(b>a)parts.push({a,b,kind,z,rz:Math.max(.5,radius*depth)})
+    // Allow room for the shoulders and sleeves on profile views.
+    if(b>a)parts.push({a,b,kind,z,rz:Math.max(.5,(kind==='arm'||kind==='body'?radius*1.15:radius)*depth)})
    }
    for(let [a,b] of spans){
     const split=(a,b)=>{
@@ -169,7 +170,10 @@ export function synthesize(src,{depth=1,neck=src.neck,rear=null,accessory=true,r
     const rx=(b-a)/2,m=(b+a)/2-center
     const u0=m*c+z*s,z0=z*c-m*s
     const radius=Math.sqrt((rx*c)**2+(rz*s)**2)
-    const width=Math.max(1,Math.round(radius*2)),start=Math.round(center+u0-width/2)
+    // Keep broad, flat crowns from collapsing into a narrow diagonal.
+    // Stretch the sampled section without duplicating face features.
+    const projected=kind==='head'&&d%2?Math.min(rx*1.03,radius*1.14):radius
+    const width=Math.max(1,Math.round(projected*2)),start=Math.round(center+u0-width/2)
     const profile=Math.abs(c)<.01
     const frontEdge=s>0?start+width-1:start
     const colors=[]

@@ -31,3 +31,9 @@ for name in ['Nox','Chevalier']:
     assert len({frame(sheet,d).tobytes() for d in range(8)})==8
     scores=[overlap(mask(frame(sheet,d)),mask(frame(ref,d))) for d in range(1,8)]
     print(name, 'IoU SE E NE N NO O SO', [round(s,3) for s in scores], 'mean', round(sum(scores)/7,3), 'profile mean', round((scores[1]+scores[5])/2,3))
+    # Seven generated views only. Keep both the mean and the weak angles
+    # above the previous release, without averaging the two actors together.
+    minimum={'Nox':[.822,.766,.594,.838,.826,.760,.735],
+             'Chevalier':[.889,.875,.862,1,.839,.891,.814]}[name]
+    assert all(v>=m-.001 for v,m in zip(scores,minimum)),(name,scores)
+    assert sum(scores)/7>={'Nox':.79,'Chevalier':.89}[name]
