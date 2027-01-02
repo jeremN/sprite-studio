@@ -356,10 +356,16 @@ function inspectParts(cv,g,w,h,n){
  el('partInfo').textContent=seen+' px visibles · '+added+' px ajoutés'
  cv.points=[]
 }
+el('compareBack3').onchange=()=>dirty=true
 function inspectHull(cv,g,w,h,n){
  cv.points=[]
  const item=model.projections[near]
- const {pad,depth,missing,excess,iou}=item
+ const {pad,depth,missing,excess,iou,conflicts}=item
+ const opposite=state.short[(near+4)%8]
+ const compare=el('compareBack3')
+ compare.disabled=!conflicts
+ const show=compare.checked&&conflicts
+ el('backCount3').textContent=conflicts?conflicts.size+' px différents avec '+opposite+(show?' · Jaune ici, violet à l’opposé.':''):'Grilles décalées, comparaison indisponible.'
  const span=n+2*pad
  if(!item.tiles){
   const source=state.views[near].getContext('2d').getImageData(0,0,n,n).data
@@ -382,17 +388,29 @@ function inspectHull(cv,g,w,h,n){
    maps[2].fillStyle=!hit?'#ff9b56':z===undefined?'#ff5997':'#6bdec2'
    maps[2].fillRect(x+pad,y+pad,1,1)
   }
+  if(conflicts){
+   const diff=tiles[1].cloneNode(),ctx=diff.getContext('2d')
+   ctx.globalAlpha=.3
+   ctx.drawImage(tiles[0],0,0)
+   ctx.globalAlpha=1
+   for(const [k,here] of conflicts){
+    const y=Math.floor((k+2048)/4096)
+    ctx.fillStyle=here?'#ffda56':'#b18aff'
+    ctx.fillRect(k-y*4096+pad,y+pad,1,1)
+   }
+   item.diff=diff
+  }
   item.tiles=tiles
  }
  const size=Math.max(1,Math.floor(Math.min(w/3-8,h-162))),top=Math.round((h-size)/2)
  g.imageSmoothingEnabled=false;g.textAlign='center'
  g.fillStyle='#efeaff';g.font='600 15px system-ui'
  g.fillText(state.short[near]+' · '+(iou*100).toFixed(1)+' %',w/2,top-16)
- const captions=['Dessin','Profondeur','Écarts']
+ const captions=['Dessin',show?'Différences avec '+opposite:'Profondeur','Écarts']
  item.tiles.forEach((tile,i)=>{
   const cx=w*(i+.5)/3,x=Math.round(cx-size/2)
   g.fillStyle='#141621';g.fillRect(x,top,size,size)
-  g.drawImage(tile,x,top,size,size)
+  g.drawImage(show&&i===1?item.diff:tile,x,top,size,size)
   g.fillStyle='#dfdef5';g.font='600 12px system-ui'
   g.fillText(captions[i],cx,top+size+23)
  })
@@ -556,7 +574,7 @@ function update(){
 }
 function exportPose(){
  const joints=model.joints.map((j,i)=>({name:j.name,parent:j.parent,position:model.rest[i].toArray()}))
- state.download(new Blob([JSON.stringify({name:state.title,units:'metres',axes:'Y up, Z forward',space:'parent',travelPerFrame:stride(),overlapVoxels:model.overlapCount,joints,silhouetteIoU:model.scores,projections:model.projections.map(({iou,missing,excess})=>({iou,missing,excess})),neuralAssist:state.settings.poseAI!==false},null,2)],{type:'application/json'}),state.title+'-squelette.json')
+ state.download(new Blob([JSON.stringify({name:state.title,units:'metres',axes:'Y up, Z forward',space:'parent',travelPerFrame:stride(),overlapVoxels:model.overlapCount,joints,silhouetteIoU:model.scores,projections:model.projections.map(({iou,missing,excess,conflicts})=>({iou,missing,excess,oppositeDifference:conflicts?.size??null})),neuralAssist:state.settings.poseAI!==false},null,2)],{type:'application/json'}),state.title+'-squelette.json')
 }
 async function glb(){
  const button=el('glb3')

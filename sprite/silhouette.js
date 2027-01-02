@@ -104,7 +104,7 @@ export function fitHull(cells,id,obs,h,pitch,connected){
 // Orthographic depth at the pixel center, in model grid units. Intersect
 // the line of sight with both horizontal slabs of each occupied cube.
 export function coverage(cells,obs){
- return obs.map(o=>{
+ return obs.map((o,i)=>{
   const n=Math.sqrt(o.data.length/4)
   const depth=new Map()
   let expected=0,both=0,pad=0
@@ -127,6 +127,22 @@ export function coverage(cells,obs){
    }
   }
   const iou=both/Math.max(1,expected+depth.size-both)
-  return {depth,pad,iou,missing:expected-both,excess:depth.size-both}
+  // Compare only coincident pixel grids. A half-pixel translation
+  // would turn a registration difference into false contradictions.
+  const back=obs[(i+4)%8],sum=o.center+back.center
+  let conflicts=null
+  if(o.factor===back.factor&&Number.isInteger(sum)){
+   conflicts=new Map()
+   for(let v=0;v<n;v++)for(let u=0;u<n;u++){
+    if(o.data[4*(v*n+u)+3]>100)conflicts.set(v*4096+u,true)
+   }
+   for(let v=0;v<n;v++)for(let u=0;u<n;u++){
+    if(back.data[4*(v*n+u)+3]<=100)continue
+    const x=sum-1-u,y=v+o.bottom-back.bottom,k=y*4096+x
+    if(!conflicts.delete(k))conflicts.set(k,false)
+    pad=Math.max(pad,-x,x-n+1,-y,y-n+1)
+   }
+  }
+  return {depth,pad,iou,conflicts,missing:expected-both,excess:depth.size-both}
  })
 }
