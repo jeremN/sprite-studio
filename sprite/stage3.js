@@ -303,7 +303,7 @@ function atlasRows(d){
  const surface=model.surface(d)
  return surface.layers??=layers(surface)
 }
-const partCount=()=>model.bones.length===17?11:10
+const partCount=()=>model.bones.length>16?11:10
 function exportLayers(complete){
  const n=state.n,cv=document.createElement('canvas'),g=cv.getContext('2d')
  cv.width=n*8;cv.height=n*labels().length
@@ -473,7 +473,7 @@ function drawPair(angle,mode){
  })
  points.forEach(([u,v],k)=>{
   const parent=model.joints[k].parent
-  g.strokeStyle=k===selected?'#ffcd72':k<4?'#eeeaff':k===16?'#ff9982':Math.floor((k-4)/3)%2?'#b497ff':'#64f0d7'
+  g.strokeStyle=k===selected?'#ffcd72':k<4?'#eeeaff':k>=16?'#ff9982':Math.floor((k-4)/3)%2?'#b497ff':'#64f0d7'
   g.lineWidth=2;g.beginPath()
   if(parent>=0){g.moveTo(...points[parent]);g.lineTo(u,v)}
   g.moveTo(u-5,v);g.lineTo(u+5,v);g.moveTo(u,v-5);g.lineTo(u,v+5);g.stroke()
@@ -717,7 +717,7 @@ el('motionFile').onchange=async e=>{
   if(file.size>50000)throw Error()
   const item=JSON.parse(await file.text())
   if(item.format!=='SpriteStudio-Motion-1'||typeof item.name!=='string'||!item.poses||
-    !Object.entries(item.poses).every(([k,v])=>/^[0-7],([0-9]|1[0-6])$/.test(k)&&validAngles(v)))throw Error()
+    !Object.entries(item.poses).every(([k,v])=>/^[0-7],([0-9]|1[0-7])$/.test(k)&&validAngles(v)))throw Error()
   newMotion(item.name,item.poses)
   running=true;update()
  }catch{status('Mouvement invalide. Choisis un fichier .motion.json de Sprite Studio.')}
@@ -735,12 +735,12 @@ function open(input){
  const saved=input.settings.poses3||{}
  keys={}
  for(let [k,v] of Object.entries(saved)){
-  if(/^([0-9]|1[0-9]),[0-7],([0-9]|1[0-6])$/.test(k)&&parseInt(k)<clips.length&&validAngles(v))keys[k]=v
+  if(/^([0-9]|1[0-9]),[0-7],([0-9]|1[0-7])$/.test(k)&&parseInt(k)<clips.length&&validAngles(v))keys[k]=v
  }
  state.settings.poses3=keys
  pins={}
  for(let [i,pos] of Object.entries(input.settings.pins3||{})){
-  if(/^(?:[0-9]|1[0-6])$/.test(i)&&Array.isArray(pos)&&pos.length===3&&pos.every(v=>Number.isFinite(v)&&Math.abs(v)<=18))pins[i]=pos
+  if(/^(?:[0-9]|1[0-7])$/.test(i)&&Array.isArray(pos)&&pos.length===3&&pos.every(v=>Number.isFinite(v)&&Math.abs(v)<=18))pins[i]=pos
  }
  input.settings.pins3=pins
  el('poseAI').checked=input.settings.poseAI!==false

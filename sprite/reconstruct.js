@@ -219,6 +219,16 @@ function separateProp(obs,h,joints,cells){
   p.z*=.32
  }
  joints.push({name:'RearProp',label:'Accessoire arrière',parent:0,pos:V(side*limit*.63,joints[0].pos.y,-.11*h)})
+ // Locate a bend inside the lateral extension, ignoring isolated tips.
+ const root=joints[16].pos
+ const reach=part.map(v=>side*(v.x+.5-root.x)).sort((a,b)=>a-b)
+ const length=reach[Math.floor(.95*reach.length)]
+ if(length<.16*h)return
+ const band=part.filter(v=>Math.abs(side*(v.x+.5-root.x)-length*.56)<=Math.max(1,.08*length))
+ if(!band.length)return
+ const center=band.reduce((p,v)=>p.add(V(v.x+.5,v.y+.5,v.z+.5)),V()).divideScalar(band.length)
+ const pivot=band.map(v=>V(v.x+.5,v.y+.5,v.z+.5)).sort((a,b)=>a.distanceToSquared(center)-b.distanceToSquared(center))[0]
+ joints.push({name:'RearTip',label:'Extrémité arrière',parent:16,pos:pivot})
 }
 
 // A wide face and a long accessory can bias the endpoints obtained
@@ -271,9 +281,16 @@ function materialize(vol,joints,obs,h){
   if(id<=3)return 0
   return 4+Math.floor((id-4)/3)*3
  }
+ const bend=joints[17]?.pos.clone().sub(joints[16].pos)
+ const span=bend?.length()
+ bend?.normalize()
  function skin(q,bone){
   if(bone===16){
-   const distance=joints[16].pos.distanceTo(V(...q))
+   const delta=V(...q).sub(joints[16].pos),distance=delta.length()
+   if(span>0&&distance>=h*.12){
+    const t=clamp(.5+(delta.dot(bend)-span)/(.14*h),0,1)*clamp((distance/h-.12)/.08,0,1)
+    return [16,17,t*t*(3-2*t)]
+   }
    return [16,0,clamp(1-distance/(h*.12),0,1)]
   }
   const g=group(bone),y=q[1]
@@ -587,6 +604,10 @@ export function pose(model,m,f,amp,corrections){
  if(m>=0&&bones[16]){
   const follow=m===1?17:m===0?10:4
   rot(16,m===3?22*jump:follow*.5*Math.sin(2*t-.7),follow*Math.sin(t-.8),follow*.48*c)
+  if(bones[17]&&m<4){
+   const delayed=t-1.6
+   rot(17,m===3?10*(1-Math.cos(t-.7)):follow*.34*Math.sin(2*delayed),follow*.68*Math.sin(delayed),follow*.32*Math.cos(delayed))
+  }
  }
  if(m>=0)bones.forEach((b,i)=>{
   let v=correction(corrections,m,f,i)

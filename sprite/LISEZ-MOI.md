@@ -81,7 +81,7 @@ Dans **3D · Squelette**, le menu d’affichage en haut à gauche donne accès �
 - **Original + animé** compare le dessin de référence le plus proche à la pose actuelle. Clique sur **Rotation** ou fais glisser horizontalement. Les modes en pixels utilisent un angle de vue horizontal. Pour regarder le modèle d’en haut ou d’en bas, repasse en **Volume**.
 - **8 directions** affiche les huit vues à la même phase. Active **Fluide** pour interpoler la lecture entre les huit poses, puis désactive-le pour voir la cadence des planches. La fluidité dépend de la machine.
 
-Le programme cherche un débordement latéral persistant à la hauteur du bassin dans les vues de face et de dos. Lorsqu’il retrouve ce volume vers l’arrière, il peut ajouter un os **Accessoire arrière** attaché au bassin. Sa rotation suit le mouvement avec un léger décalage. Sélectionne cet os pour corriger ses angles ou son pivot. Ce critère géométrique peut confondre un objet tenu en main et une queue. Les vêtements amples et les silhouettes très asymétriques demandent une vérification.
+Le programme cherche un débordement latéral persistant à la hauteur du bassin dans les vues de face et de dos. Lorsqu’il retrouve ce volume vers l’arrière, il peut ajouter un os **Accessoire arrière** attaché au bassin. Sa rotation suit le mouvement avec un léger décalage. Une extension latérale suffisamment longue reçoit aussi un os **Extrémité arrière**. Son pivot est placé dans le volume. Sa flexion suit la base avec un retard pendant les mouvements intégrés. Sélectionne chaque os pour corriger ses angles ou son pivot. Ce critère géométrique peut confondre un objet tenu en main et une queue. Les vêtements amples et les silhouettes très asymétriques demandent une vérification.
 
 **Rotation · 32 angles PNG** fige la pose courante et produit quatre rangées de huit vues. **Animation · 32 directions** exporte une rangée par angle et huit colonnes temporelles, même quand la lecture est en pause. L’angle initial est la face, puis la rotation avance de 11,25° vers la droite. Une marge d’un quart de case arrondie au supérieur est ajoutée de chaque côté. Les cases mesurent 72 px pour Nox et 48 px pour le chevalier.
 
@@ -103,7 +103,7 @@ Pour voir la boucle finalisée, sélectionne **Comparer** et passe en lecture. L
 
 ### Fichiers 3D et images
 
-- **GLB** contient un maillage en voxels, des couleurs par sommet, un squelette à 16 ou 17 os et toutes les animations en boucle du projet. Le personnage est orienté vers +Z, avec +Y vers le haut et une hauteur de référence de 1,60 m. Pour prévisualiser les couleurs fixes du GLB, décoche la projection des couleurs dans l’éditeur.
+- **GLB** contient un maillage en voxels, des couleurs par sommet, un squelette à 16 à 18 os et toutes les animations en boucle du projet. Le personnage est orienté vers +Z, avec +Y vers le haut et une hauteur de référence de 1,60 m. Pour prévisualiser les couleurs fixes du GLB, décoche la projection des couleurs dans l’éditeur.
 - **Squelette JSON** contient les positions locales de repos en mètres et les indices parents. Le GLB contient aussi les poids et les mouvements. Le JSON du squelette seul ne rouvre pas un projet.
 - **Pixel art** rend directement à la résolution de travail, sans lissage et sans éclairage. **Animation 8 × 8** utilise des cases de 128 px, avec éclairage. Chaque rangée correspond à l’une des huit directions, chaque colonne à une image. Les huit images durent ensemble une seconde à 8 i/s.
 - **24 vues neutres** rend huit colonnes et trois lignes à 0°, +45° et −45°. La première ligne regarde le personnage à l’horizontale.
@@ -117,7 +117,7 @@ Le modèle est entraîné sur un ensemble de 16 000 profils humanoïdes synthét
 
 Le volume initial retient les voxels cohérents avec six silhouettes sur huit, dont au moins une vue de face ou de dos et une de profil. Ensuite le moteur teste des retraits et des ajouts locaux pour réduire les désaccords de projection. La dernière passe calcule la largeur projetée des cubes, qui augmente en diagonale. Le retrait d’un ensemble de voxels doit éliminer plus de trois pixels excédentaires par pixel du dessin perdu. Les ajouts voisins doivent réduire le nombre total d’erreurs. Le recouvrement indique le rapport intersection sur union entre la silhouette du volume et le dessin aligné, à la résolution de chaque vue. Il sert à mesurer l’ajustement des vues utilisées pour reconstruire le modèle. Ce n’est ni une mesure de la profondeur réelle ni un test sur de nouvelles vues.
 
-Le squelette humanoïde compte 16 os et un os optionnel pour un accessoire arrière. Les articulations mélangent les influences de deux os voisins. Les zones cachées, les vêtements et les queues restent approximatifs. La résolution du volume est limitée à 56 voxels en hauteur. Les grandes flexions peuvent créer des trous ou des superpositions.
+Le squelette humanoïde compte 16 os et jusqu’à deux os pour un accessoire arrière. Les articulations mélangent les influences de deux os voisins. Les zones cachées, les vêtements et les queues restent approximatifs. La résolution du volume est limitée à 56 voxels en hauteur. Les grandes flexions peuvent créer des trous ou des superpositions.
 
 ## Tester en local
 

@@ -117,7 +117,7 @@ with sync_playwright() as pw:
             with page.expect_download() as dl:
                 page.click('#'+button)
             dl.value.save_as(str(out/(name+suffix)))
-        assert page.locator('#joint3 option').count()==(17 if name=='Nox' else 16)
+        assert page.locator('#joint3 option').count()==(18 if name=='Nox' else 16)
         for button,suffix in [('project3','.sprite.json'),('glb3','.glb'),('json3','.json')]:
             with page.expect_download() as dl:
                 page.click('#'+button)

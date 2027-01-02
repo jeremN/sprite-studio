@@ -12,7 +12,7 @@ for folder in sys.argv[sys.argv.index('--')+1:]:
             print(path, [o.name for o in meshes],len(rigs),'rigs',len(bpy.data.actions),'clips')
             assert len(rigs)==1 and len(bpy.data.actions)==5
             rig=rigs[0]
-            assert len(rig.data.bones)==(17 if name=='Nox' else 16)
+            assert len(rig.data.bones)==(18 if name=='Nox' else 16)
             assert {'Top','Sleeves','Bottom','Boots'} <= {o.name for o in meshes}
             for obj in meshes:
                 assert obj.find_armature()==rig and len(obj.data.vertices)>0

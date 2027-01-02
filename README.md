@@ -21,7 +21,7 @@ Pour comparer les personnages, ouvre [Rotation.html](sprite/Rotation.html) aprè
 
 - Animation à 8 ou 32 directions, avec 8 poses par boucle
 - Vue tournante à 32 angles
-- Modèle GLB animé avec 16 os et un os supplémentaire pour les accessoires détectés
+- Modèle GLB animé avec 16 os et jusqu’à deux os supplémentaires pour un accessoire arrière
 - Projets et mouvements réutilisables au format JSON
 
 Le dessin de face ne révèle pas toutes les surfaces. Le moteur estime les parties masquées et peut projeter les détails ajoutés manuellement sur les diagonales voisines. Les petits motifs et les accessoires asymétriques demandent parfois des retouches.

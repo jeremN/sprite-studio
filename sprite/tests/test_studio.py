@@ -50,7 +50,7 @@ with sync_playwright() as pw:
   p.screenshot(path=out+name+'Rig.png')
   save('spinSheet3');shutil.copy(out+'spinSheet3.sprite',out+name+'Turn.png')
   if '--front' in sys.argv:
-   assert p.locator('#joint3 option').count()==(17 if name=='Nox' else 16)
+   assert p.locator('#joint3 option').count()==(18 if name=='Nox' else 16)
   click('run3');click('smooth3');click('turn3')
   for mode,label in [(4,'Pair'),(5,'Grid')]:
    p.select_option('#display3',index=mode)
