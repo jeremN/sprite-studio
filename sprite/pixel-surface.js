@@ -455,5 +455,24 @@ export function stabilizeCycle(cycle){
    guarded[d]=guarded[d].map((frame,i)=>refine(frame,guarded[d-1][i],guarded[(d+1)%32][i],cycle[i][d]))
   }
  }
+ // At a camera change, an interior pixel can briefly borrow another
+ // color. Require agreement across angles AND time. Never modify the
+ // source headings, silhouette, or a marked facial detail.
+ for(const parity of [0,1])for(let d=1;d<32;d++){
+  if(d%4===0||d%2!==parity)continue
+  const frames=guarded[d].map(pixels),n=frames.length,w=guarded[d][0].width
+  for(let f=0;f<n;f++){
+   const here=frames[f],left=pixels(guarded[d-1][f]),right=pixels(guarded[(d+1)%32][f])
+   const prev=frames[(f+n-1)%n],next=frames[(f+1)%n],head=headMasks.get(cycle[f][d])
+   for(let j=w+1;j<here.length-w-1;j++){
+    const c=here[j],target=left[j]
+    if(!c||!target||target===c||right[j]!==target||head?.[j]===2)continue
+    if(prev[j]!==target||next[j]!==target)continue
+    if(!here[j-1]||!here[j+1]||!here[j-w]||!here[j+w])continue
+    const support=+(here[j-1]===target)+ +(here[j+1]===target)+ +(here[j-w]===target)+ +(here[j+w]===target)
+    if(support>=2)here[j]=target
+   }
+  }
+ }
  return guarded
 }

@@ -85,6 +85,8 @@ Le programme cherche un débordement latéral persistant à la hauteur du bassin
 
 **Rotation · 32 angles PNG** fige la pose courante et produit quatre rangées de huit vues. **Animation · 32 directions** exporte une rangée par angle et huit colonnes temporelles, même quand la lecture est en pause. L’angle initial est la face, puis la rotation avance de 11,25° vers la droite. Une marge d’un quart de case arrondie au supérieur est ajoutée de chaque côté. Les cases mesurent 72 px pour Nox et 48 px pour le chevalier.
 
+Sur les planches animées à 32 directions, le dernier passage corrige les changements de couleur isolés aux angles intermédiaires quand les deux vues voisines et les deux poses voisines donnent la même couleur. Il conserve les huit directions de base et la transparence.
+
 Quand un bras découvre le torse, le moteur cherche une couleur sur une vue où la même région du personnage est visible. Il privilégie les angles proches et tient compte de la profondeur. Il stabilise aussi les yeux et le museau sur la grille de pixels pendant les petits mouvements de tête. Il comble les fissures courtes entre pixels voisins du dessin, répare les séparations d’un pixel entre morceaux d’une silhouette initialement continue et conserve les détails isolés si les vues sources en contiennent.
 
 Le dossier **Rotation32** contient les quatre mouvements à 32 directions issus des huit vues de référence. **Depuis-la-face/Rotation32** contient les mêmes mouvements à partir du PNG de face. Chaque parcours a sa propre démo **Clairiere.html**.

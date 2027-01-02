@@ -75,3 +75,5 @@ Après le contrôle géométrique, lance `python tests/test_diagnostic.py DOSSIE
 Après les deux parcours de `test_angles.py`, exécute `python tests/test_origin.py DOSSIER_VUES DOSSIER_FACE`. Les masques anatomiques et vestimentaires doivent recouvrir exactement les pixels ajoutés. Le test vérifie que chaque couleur signalée en vert dans une couche anatomique existe dans cette même couche sous un autre angle.
 
 Avec `python tests/test_tip.py DOSSIER_VUES DOSSIER_FACE`, vérifie aussi la conservation des corrections de l’extrémité arrière de Nox dans les projets et les mouvements réimportés.
+
+Pour isoler l’effet du dernier passage de stabilisation des planches animées, utilise `python tests/test_cycle.py AVANT_VUES AVANT_FACE APRES_VUES APRES_FACE` avec la version f0e6d73 comme point de départ. Le test compare les pixels opaques isolés entre deux angles, entre deux poses, puis à la fois entre deux angles et deux poses. Il exige que les huit directions de base, les contours et la transparence soient conservés. Une alternance de couleurs peut aussi correspondre à un vrai détail en mouvement.
