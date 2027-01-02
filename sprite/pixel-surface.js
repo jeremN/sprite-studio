@@ -87,6 +87,28 @@ function islands(pixels,w,repair=false,seams=[]){
  return links.size>0
 }
 
+// Small enclosed color islands (eyes, rivets, buckles) should win
+// close depth ties at their projected center, never on an outer edge.
+function accents(colors,n){
+ const seen=new Uint8Array(colors.length),mask=new Uint8Array(colors.length)
+ for(let k=0;k<colors.length;k++){
+  if(seen[k]||!(colors[k]>>>24))continue
+  let inside=true
+  const queue=[k]
+  seen[k]=1
+  for(let i=0;i<queue.length;i++){
+   const j=queue[i]
+   if(!(j%n)||j%n===n-1)inside=false
+   for(const at of [j-1,j+1,j-n,j+n]){
+    if(!(colors[at]>>>24))inside=false
+    if(!seen[at]&&colors[at]===colors[k]){queue.push(at);seen[at]=1}
+   }
+  }
+  if(inside&&queue.length<=Math.max(3,n*n*.006))for(const j of queue)mask[j]=1
+ }
+ return mask
+}
+
 // Backproject the reference pixels onto the first visible cells of the
 // reconstructed surface. A surfel stores a 3D bind position and its skin.
 export function makeSurface(cells,observations,height,scale,skin,atlas){
@@ -100,7 +122,7 @@ export function makeSurface(cells,observations,height,scale,skin,atlas){
  // Find an observation where the hidden surface is actually exposed.
  // Prefer nearby cameras, then the least depth discrepancy in voxel units.
  function recover(p,bone,index,n){
-  let best=Infinity,ink
+  const votes=new Map()
   const group=partOf[bone]
   for(let offset of [1,-1,2,-2,3,-3,4,0]){
    const j=(index+offset+8)%8,o=observations[j]
@@ -109,6 +131,7 @@ export function makeSurface(cells,observations,height,scale,skin,atlas){
    const y=Math.floor(o.bottom-p.y*o.factor)
    const depth=p.z*o.c-p.x*o.s
    if(y<0||y>=n)continue
+   let best=Infinity,ink
    for(let dx=-2;dx<=2;dx++){
     if(x+dx<0||x+dx>=n)continue
     const k=y*n+x+dx,r=rays[k]
@@ -116,13 +139,16 @@ export function makeSurface(cells,observations,height,scale,skin,atlas){
     const score=Math.abs(r.depth-depth)+Math.abs(offset)*.45+Math.abs(dx)*1.6
     if(score<best){best=score;ink=colors[k]}
    }
+   if(best<=Math.max(3,height*.14))votes.set(ink,(votes.get(ink)||0)+1/(1+best)**2)
   }
-  return best<=Math.max(3,height*.14)?ink:undefined
+  let pick,weight=0
+  for(const [color,value] of votes)if(value>weight){pick=color;weight=value}
+  return pick
  }
  return function surface(index){
   if(cache[index])return cache[index]
   const o=observations[index],n=Math.sqrt(o.data.length/4),cloud=[]
-  const {rays}=visibility(index)
+  const {rays,colors}=visibility(index),accent=accents(colors,n)
   function lookup(x,y){
    const radius=Math.ceil(o.factor*3)
    for(let r=0;r<=radius;r++){
@@ -142,7 +168,7 @@ export function makeSurface(cells,observations,height,scale,skin,atlas){
    const u=(x+.5-o.center)/o.factor,v=(o.bottom-y-.5)/o.factor
    const p=new T.Vector3(o.c*u-o.s*depth,v,o.s*u+o.c*depth).multiplyScalar(scale)
    const [a,b,t]=skin([p.x/scale,v,p.z/scale],bone)
-   cloud.push({p,a,b,t,color:k*4,part:partOf[bone]})
+   cloud.push({p,a,b,t,color:k*4,accent:accent[k],part:partOf[bone]})
   }
   // Keep the closest layer behind the visible limb for disocclusion.
   const hidden=new Map()
@@ -155,10 +181,10 @@ export function makeSurface(cells,observations,height,scale,skin,atlas){
    if(v.part===partOf[rays[k].bone]||z<=(hidden.get(id)?.depth??-Infinity))continue
    const p=new T.Vector3(v.x+.5,v.y+.5,v.z+.5)
    const [a,b,t]=skin(p.toArray(),v.bone)
-   hidden.set(id,{p:p.multiplyScalar(scale),a,b,t,color:k*4,depth:z,bone:v.bone,part:v.part,fallback:v.ink,hidden:true})
+   hidden.set(id,{p:p.multiplyScalar(scale),a,b,t,color:k*4,depth:z,bone:v.bone,part:v.part,fallback:v.ink,inferred:v.inferred,hidden:true})
   }
   for(const layer of hidden.values()){
-   const ink=recover(layer.p.clone().divideScalar(scale),layer.bone,index,n)??layer.fallback
+   const ink=layer.inferred?layer.fallback:recover(layer.p.clone().divideScalar(scale),layer.bone,index,n)??layer.fallback
    if(ink!==undefined){layer.ink=ink;cloud.push(layer)}
   }
   const mask=new Uint8Array(n*n)
@@ -174,6 +200,7 @@ export function makeSurface(cells,observations,height,scale,skin,atlas){
 // their color is already present locally, suppress a one-heading glitch.
 // Never change alpha, invent intermediate colors or touch an anchor.
 function stabilize(frame,left,right){
+ const details=headMasks.get(frame)
  const w=frame.width,src=new Uint32Array(frame.data.buffer)
  const a=new Uint32Array(left.data.buffer),b=new Uint32Array(right.data.buffer)
  const data=frame.data.slice(),out=new Uint32Array(data.buffer)
@@ -181,6 +208,7 @@ function stabilize(frame,left,right){
   const i=y*w+x,color=a[i]
   if(!src[i]||!color||color!==b[i]||color===src[i])continue
   const support=+(src[i-1]===color)+(src[i+1]===color)+(src[i-w]===color)+(src[i+w]===color)
+  if(details?.[i]===2&&support<3)continue
   if(support>=2)out[i]=color
  }
  return new ImageData(data,w,w)
@@ -189,7 +217,13 @@ function stabilize(frame,left,right){
 // Resolve the middle sample first, then its two neighbors. Protect thin
 // features that travel across the pixel instead of appearing for one view.
 const headMasks=new WeakMap()
-function refine(frame,left,right,original){
+const materialMasks=new WeakMap()
+export function isolate(frame,original,layer){
+ const mask=materialMasks.get(original)
+ const pixels=new Uint32Array(frame.data.buffer)
+ for(let i=0;i<pixels.length;i++)if(mask[i]!==layer+1)pixels[i]=0
+}
+function refine(frame,left,right,original,angular=true){
  const head=headMasks.get(original)
  const w=frame.width,src=new Uint32Array(frame.data.buffer)
  const a=new Uint32Array(left.data.buffer),b=new Uint32Array(right.data.buffer)
@@ -197,7 +231,12 @@ function refine(frame,left,right,original){
  const shifts=[1,w,w-1,w+1,2,-1,-w,1-w,-w-1,-2]
  for(let y=1;y<w-1;y++)for(let x=1;x<w-1;x++){
   const i=y*w+x,c=src[i],target=a[i]
-  if(head?.[i]||!c||!target||target!==b[i]||target===c)continue
+  if((head?.[i]&&(!angular||head[i]===2))||!c||!target||target!==b[i]||target===c)continue
+  if(head?.[i]){
+   // Only absorb a head speck into a continuous band of the same ink.
+   // Preserve open outlines and moving eyes even at the camera switch.
+   if(!src[i-1]||!src[i+1]||!src[i-w]||!src[i+w])continue
+  }
   let moving=false,near=false
   for(const d of shifts){
    if(Math.abs(d)===2&&(x<2||x>=w-2))continue
@@ -248,6 +287,7 @@ function raw(model,index,pad,neutral,angle){
  const data=new Uint8ClampedArray(w*w*4),priority=new Float32Array(w*w).fill(-Infinity)
  const pixels=new Uint32Array(data.buffer)
  const headMask=new Uint8Array(w*w)
+ const labels=!turning&&cloud[0]?.garment!==undefined?new Uint8Array(w*w):null
  const locations=new Int32Array(n*n).fill(-1)
  if(neutral&&Number.isInteger(angle)){
   const src=new Uint32Array(o.data.buffer,o.data.byteOffset,n*n)
@@ -291,11 +331,13 @@ function raw(model,index,pad,neutral,angle){
     const k=y*w+x
     // Keep eyes, helmet edges and mouths from a single drawing. The
     // second camera fills gaps but never alternates face pixels.
-    const extra=secondary&&a===3?100:0
-    const score=depth*(a===3?.16:.35)-d*4-penalty-extra-(sample.hidden?200:0)
+    const extra=secondary?(a===3?100:1.5):0
+    const detail=sample.part===1&&!secondary&&sample.accent&&d<=.32&&turning&&!Number.isInteger(angle)
+    const score=(detail?.35:0)+depth*(a===3?.16:.35)-d*4-penalty-extra-(sample.hidden?200:0)
     if(score>priority[k]){
      pixels[k]=(sample.ink??colors[color/4])|0xff000000
-     headMask[k]=sample.part===1
+     if(labels)labels[k]=sample.garment+1
+     headMask[k]=detail?2:Number(sample.part===1)
      priority[k]=score
     }
    }
@@ -346,6 +388,19 @@ function raw(model,index,pad,neutral,angle){
  if(repair)islands(pixels,w,true,seams)
  const frame=new ImageData(data,w,w)
  headMasks.set(frame,headMask)
+ if(labels){
+  // Cracks repaired after rasterization inherit their closest layer.
+  const queue=[]
+  for(let i=0;i<pixels.length;i++)if(pixels[i]&&labels[i])queue.push(i)
+  for(let i=0;i<queue.length;i++){
+   const k=queue[i]
+   for(const j of [k-1,k+1,k-w,k+w,k-w-1,k-w+1,k+w-1,k+w+1]){
+    if(!pixels[j]||labels[j]||Math.abs(j%w-k%w)>1)continue
+    labels[j]=labels[k];queue.push(j)
+   }
+  }
+  materialMasks.set(frame,labels)
+ }
  return frame
 }
 
@@ -354,7 +409,7 @@ function raw(model,index,pad,neutral,angle){
 export function stabilizeLoop(frames){
  return frames.map((frame,i)=>{
   const left=frames[(i+frames.length-1)%frames.length],right=frames[(i+1)%frames.length]
-  return refine(frame,left,right,frame)
+  return refine(frame,left,right,frame,false)
  })
 }
 

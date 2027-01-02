@@ -1,6 +1,7 @@
+import {wardrobe,garments,zones} from './wardrobe.js'
 import {layers,parts,swatches} from './anatomy.js'
 import playground from './playground.html'
-import {renderPixels,renderRing,stabilizeLoop,stabilizeCycle} from './pixel-surface.js'
+import {isolate,renderPixels,renderRing,stabilizeLoop,stabilizeCycle} from './pixel-surface.js'
 import * as T from 'three'
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
@@ -58,11 +59,11 @@ function skeleton(){
  }
 }
 // Crop once per clip. Keep the source pixel pitch when the clip fits.
-function nativeClip(d){
+function nativeClip(d,layer=-1){
  const signature=JSON.stringify([motion,amp(),keys])
  if(model.native?.signature!==signature)model.native={signature,dirs:[]}
  const saved=model.native.dirs
- if(saved[d])return saved[d]
+ if(layer<0&&saved[d])return saved[d]
  const n=state.n,pad=Math.ceil(n/2),w=n+2*pad,views=[]
  let l=w,t=w,r=0,b=0
  for(let f=0;f<8;f++){
@@ -82,9 +83,10 @@ function nativeClip(d){
  out.pitch=n/size*model.surface(d).o.factor/model.scale
  const x=Math.min(l-1,Math.max(r+2-size,Math.floor((w-size)/2)))
  const y=Math.min(t-1,Math.max(b+2-size,Math.floor((w-size)/2)))
- stabilizeLoop(views).forEach((im,i)=>{s.putImageData(im,0,0);g.drawImage(src,x,y,size,size,n*i,0,n,n)})
+ stabilizeLoop(views).forEach((im,i)=>{if(layer>=0)isolate(im,views[i],layer);s.putImageData(im,0,0);g.drawImage(src,x,y,size,size,n*i,0,n,n)})
  pose(model,neutral?-1:motion,step,amp(),keys)
- return saved[d]=out
+ if(layer<0)saved[d]=out
+ return out
 }
 function comparison(){
  if(el('pair3').hidden)return
@@ -154,36 +156,105 @@ click('motionSheet3',()=>{
   status('32 directions × 8 poses · '+size+' px par case.')
  }finally{dirty=true}
 })
+const clothing=()=>el('cut3').selectedIndex===1
+const labels=()=>clothing()?garments:parts.slice(0,partCount())
+const undoInks=[]
+let selectedInk,lastPalette
+function costume(){
+ return model.outfit??=wardrobe(model,state.settings.outfit3)
+}
+function updateCut(){
+ el('outfit3').hidden=!clothing()
+ el('part3').replaceChildren(...labels().map(name=>new Option(name)))
+ if(clothing())el('part3').selectedIndex=2
+ el('visible3').textContent=clothing()?'Tenue visible · PNG':'Parties visibles · PNG'
+ el('layers3').textContent=clothing()?'Tenue reconstituée · PNG':'Parties reconstruites · PNG'
+ dirty=true
+}
+el('cut3').onchange=updateCut
+function palette(row,i){
+ if(lastPalette===row)return
+ lastPalette=row
+ const tray=el('inks3')
+ tray.replaceChildren()
+ const keys=[...row.keys].sort()
+ el('target3').replaceChildren(...garments.map((name,j)=>new Option(name,j)))
+ el('target3').options[i].disabled=true
+ el('target3').selectedIndex=i===0?2:0
+ el('undoInk3').disabled=!undoInks.length
+ el('moveInk3').disabled=!keys.length
+ el('inkName3').textContent='Couche vide dans cette vue'
+ for(const key of keys){
+  const [zone,value]=key.split('-').map(Number)
+  const hex='#'+[0,8,16].map(k=>((value>>>k)&255).toString(16).padStart(2,'0')).join('')
+  const b=document.createElement('button')
+  b.title=zones[zone]+' · '+hex
+  b.setAttribute('aria-label',b.title)
+  b.style.cssText='width:21px;height:21px;padding:0;background:'+hex
+  b.onclick=()=>{
+   for(const btn of tray.children)btn.style.outline=''
+   b.style.outline='2px solid white';selectedInk=key
+   el('inkName3').textContent=b.title
+  }
+  tray.append(b)
+ }
+ tray.firstChild?.click()
+}
+click('moveInk3',()=>{
+ const rules=state.settings.outfit3
+ undoInks.push([selectedInk,rules[selectedInk]])
+ rules[selectedInk]=el('target3').selectedIndex
+ model.outfit=null;dirty=true
+})
+click('undoInk3',()=>{
+ const [key,prev]=undoInks.pop(),rules=state.settings.outfit3
+ if(prev===undefined)delete rules[key]
+ else rules[key]=prev
+ model.outfit=null;dirty=true
+})
+click('wearMotion3',()=>{
+ costume()
+ const n=state.n,i=el('part3').selectedIndex
+ const cv=document.createElement('canvas'),g=cv.getContext('2d')
+ cv.width=cv.height=n*8
+ for(let d=0;d<8;d++)g.drawImage(nativeClip(d,i),0,d*n)
+ const name=state.title+'-'+clips[motion]+'-couche-'+(i+1)+'.png'
+ cv.toBlob(blob=>state.download(blob,name))
+ status(garments[i]+' · '+clips[motion]+' · 8 vues × 8 poses')
+ dirty=true
+})
 function atlasRows(d){
+ if(clothing())return costume()[d]
  const surface=model.surface(d)
  return surface.layers??=layers(surface)
 }
 const partCount=()=>model.bones.length===17?11:10
 function exportLayers(complete){
  const n=state.n,cv=document.createElement('canvas'),g=cv.getContext('2d')
- cv.width=n*8;cv.height=n*partCount()
+ cv.width=n*8;cv.height=n*labels().length
  for(let d=0;d<8;d++){
   const rows=atlasRows(d)
-  for(let i=0;i<partCount();i++){
+  for(let i=0;i<labels().length;i++){
    const pixels=complete?rows[i].full:rows[i].visible
    g.putImageData(new ImageData(new Uint8ClampedArray(pixels.buffer),n,n),d*n,i*n)
   }
  }
- const name=state.title+(complete?'-parties-completes.png':'-parties-visibles.png')
+ const name=state.title+(clothing()?'-tenue':'')+(complete?'-parties-completes.png':'-parties-visibles.png')
  cv.toBlob(blob=>state.download(blob,name))
- status('8 vues · '+partCount()+' parties · '+n+' px par case.')
+ status('8 vues · '+labels().length+' couches · '+n+' px par case.')
 }
 click('layers3',()=>exportLayers(true));click('visible3',()=>exportLayers(false))
 el('part3').onchange=el('highlight3').onchange=()=>dirty=true
 function inspectParts(cv,g,w,h,n){
  cv.points=[]
  const rows=atlasRows(near),i=el('part3').selectedIndex
+ if(clothing())palette(rows[i],i)
  const {visible,full}=rows[i],map=new Uint32Array(n*n),result=full.slice()
  const scratch=document.createElement('canvas')
  scratch.width=scratch.height=n
  const ctx=scratch.getContext('2d')
  let seen=0,added=0
- for(let r=0;r<partCount();r++){
+ for(let r=0;r<labels().length;r++){
   ctx.fillStyle=swatches[r];ctx.fillRect(0,0,1,1)
   const color=new Uint32Array(ctx.getImageData(0,0,1,1).data.buffer)[0]
   rows[r].visible.forEach((v,k)=>{if(v)map[k]=color})
@@ -198,7 +269,7 @@ function inspectParts(cv,g,w,h,n){
  const size=Math.floor(Math.min(w/3-6,h-155)),y=Math.round((h-size)/2)
  g.imageSmoothingEnabled=false;g.textAlign='center'
  g.fillStyle='#efeaff';g.font='600 15px system-ui'
- g.fillText(parts[i]+' · '+state.short[near],w/2,y-14)
+ g.fillText(labels()[i]+' · '+state.short[near],w/2,y-14)
  ;[map,visible,result].forEach((data,col)=>{
   ctx.putImageData(new ImageData(new Uint8ClampedArray(data.buffer),n,n),0,0)
   const x=Math.round(w*(col+.5)/3)
@@ -352,7 +423,7 @@ function update(){
 }
 function exportPose(){
  const joints=model.joints.map((j,i)=>({name:j.name,parent:j.parent,position:model.rest[i].toArray()}))
- state.download(new Blob([JSON.stringify({name:state.title,units:'metres',axes:'Y up, Z forward',space:'parent',travelPerFrame:stride(),joints,silhouetteIoU:model.scores,neuralAssist:state.settings.poseAI!==false},null,2)],{type:'application/json'}),state.title+'-squelette.json')
+ state.download(new Blob([JSON.stringify({name:state.title,units:'metres',axes:'Y up, Z forward',space:'parent',travelPerFrame:stride(),overlapVoxels:model.overlapCount,joints,silhouetteIoU:model.scores,neuralAssist:state.settings.poseAI!==false},null,2)],{type:'application/json'}),state.title+'-squelette.json')
 }
 async function glb(){
  const button=el('glb3')
@@ -524,7 +595,8 @@ function open(input){
  el('score3').textContent='Recouvrement moyen des silhouettes en pose neutre : '+Math.round(model.scores.reduce((a,b)=>a+b)/8)+' %.'
  el('pixels3').textContent='Pixel art · '+state.n+' × '+state.n+' px';el('speed3').value=fps();el('action3').selectedIndex=motion
  el('joint3').replaceChildren(...model.joints.map(j=>new Option(j.label)))
- el('part3').replaceChildren(...parts.slice(0,partCount()).map(name=>new Option(name)))
+ input.settings.outfit3=Object.fromEntries(Object.entries(input.settings.outfit3||{}).filter(([k,v])=>/^[0-6]-[0-9]{1,10}$/.test(k)&&Number.isInteger(v)&&v>=0&&v<garments.length))
+ undoInks.length=0;el('cut3').selectedIndex=0;updateCut()
  el('display3').selectedIndex=0
  status('Estimation à partir des 8 silhouettes. Les zones cachées sont approximatives.')
  changeMode(false);panel.showModal();panel.querySelector("aside").scrollTop=0;resize();face(1,.12);update();tick(performance.now(),++epoch)

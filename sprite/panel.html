@@ -45,9 +45,18 @@
 </div>
 <aside><h2>Vues de référence</h2><div id=views3></div><p id=score3></p><label><input id=poseAI type=checkbox checked> Estimation anatomique par IA</label><label><input id=texture3 type=checkbox checked> Projeter les couleurs de chaque vue</label><small>Pour l’aperçu et les PNG. Décoche pour voir les couleurs fixes du GLB.</small><hr>
 <div id=partsPanel hidden><h2>Segmentation</h2>
+<select id=cut3 class=wide aria-label="Découpage"><option>Anatomie</option><option>Vêtements</option></select>
 <select id=part3 class=wide aria-label="Partie du personnage"></select>
 <label><input id=highlight3 type=checkbox checked> Colorer les ajouts en rose</label>
-<p id=partInfo></p><small>La carte montre la pose neutre. Tourne la scène pour choisir une vue. Les pixels cachés sont estimés.</small><hr></div>
+<p id=partInfo></p>
+<div id=outfit3 hidden>
+<small>Déplacer une couleur de cette couche dans les huit vues</small>
+<div id=inks3 style="display:flex;flex-wrap:wrap;gap:4px;margin:6px 0"></div>
+<small id=inkName3></small>
+<select id=target3 class=wide aria-label="Couche de destination"></select>
+<div class=row><button id=moveInk3>Déplacer</button><button id=undoInk3>Annuler</button></div>
+<button id=wearMotion3 class=wide>Couche animée · PNG</button>
+</div><small>La carte montre la pose neutre. Tourne la scène pour choisir une vue. Les pixels cachés sont estimés.</small><hr></div>
 <select id=edit3 class=wide aria-label="Mode de correction"><option>Pose de l’image</option><option>Position des articulations</option></select>
 <select id=joint3 class=wide aria-label="Os"></select>
 <label><span id=axisX>Flexion X</span> <output id=xVal></output></label><input id=x3 type=range min=-120 max=120>

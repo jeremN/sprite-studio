@@ -47,3 +47,9 @@ Après les deux parcours de `test_angles.py`, effectue ces vérifications pour c
 - `blender -b --factory-startup --python-exit-code 1 --python tests/blender_contacts.py -- DOSSIER` mesure la dérive de chaque cheville après compensation de la distance parcourue. Le test vérifie les trois axes tous les quarts de pose autour du milieu de l’appui, de −2 à +2 en marche et de −1 à +1 en course. Le seuil est de 1 mm sur les modèles 3D fournis, à l’amplitude par défaut et sans corrections de pose.
 - `python tests/pose_stability.py DOSSIER` compte les pixels opaques dont la couleur change pendant une seule pose, à direction fixe. L’indicateur inclut les détails mobiles et ne suffit pas pour juger la qualité visuelle.
 - `node demo.cjs DOSSIER` puis `python tests/test_stride.py DOSSIER/Clairiere.html` vérifient la distance parcourue en une seconde par les deux personnages dans la démo, en marche et en course.
+
+## Vérifier les vêtements
+
+Pour les deux sorties de `test_angles.py`, lance `python tests/test_wardrobe.py DOSSIER_8_VUES DOSSIER_FACE`. Le test superpose les sept couches en pose neutre puis sur les 64 cases de la marche. Il vérifie l’égalité avec les pixels visibles, l’absence de doublons, le déplacement d’une couleur et son annulation, le maintien de la palette et la présence de volumes intérieurs supplémentaires. Les fichiers `Outfit`, `Dressed` et `Wardrobe` permettent de contrôler visuellement le découpage. Une recomposition exacte ne garantit pas que chaque pixel appartient à la bonne pièce de la tenue.
+
+Avec `python tests/test_outfit_project.py DOSSIER`, ouvre les deux projets générés par `test_angles.py`, déplace une couleur et compare les couches avant et après sauvegarde puis réouverture.

@@ -1,5 +1,5 @@
 import {estimate} from './front.js'
-import {segment} from './anatomy.js'
+import {segment,overlaps} from './anatomy.js'
 import {makeSurface} from './pixel-surface.js'
 import {predict} from './pose-ai.js'
 import * as T from 'three'
@@ -303,8 +303,10 @@ function materialize(vol,joints,obs,h){
   if(t>.5){[a,b]=[b,a];t=1-t}
   return [a,b,t]
  }
+ const {extra,shells}=overlaps(vol,group)
+ const expanded=atlas.list.concat(extra)
  let ymin=h,ymax=0
- for(const {x,y,z,bone,part,ink} of cells.values()){
+ for(const {x,y,z,bone,part,ink,inferred} of expanded){
   // Estimate the local surface normal over several voxels. All faces of
   // a stepped diagonal sample a common reference instead of alternating stripes.
   let nx=0,nz=0,estimated=false
@@ -312,7 +314,7 @@ function materialize(vol,joints,obs,h){
   for(let axis=0;axis<3;axis++)for(let sign of [-1,1]){
    let p=[x,y,z];p[axis]+=sign
    const neighbor=cells.get(id(...p))
-   if(group(neighbor?.bone)===group(bone))continue
+   if(group(neighbor?.bone)===group(bone)||shells.has(id(...p)*32+group(bone)))continue
    p[axis]=[x,y,z][axis]+(sign>0?1:0)
    if(!estimated){
     estimated=true
@@ -323,7 +325,7 @@ function materialize(vol,joints,obs,h){
     nx/=length;nz/=length
    }
    let best=-Infinity,o=null,colorIndex
-   for(let camera=0;camera<obs.length;camera++){
+   for(let camera=0;!inferred&&camera<obs.length;camera++){
     const view=obs[camera]
     let u=(x+.5)*view.c+(z+.5)*view.s
     let j=view.pixel(u,y+.5);if(j<0)continue
@@ -432,7 +434,7 @@ function materialize(vol,joints,obs,h){
   mark(sign<0?4:7,'x',sign,joints[2].pos.y-.04*h)
   mark(sign<0?12:15,'z',1,.04*h)
  }
- return {mesh,bones,markers,project,surface:makeSurface(cells,obs,h,scale,skin,atlas),rest:bones.map(b=>b.position.clone()),joints,scale,count:cells.size,ymin,ymax}
+ return {mesh,bones,markers,project,overlapCount:extra.length,surface:makeSurface(expanded,obs,h,scale,skin,atlas),rest:bones.map(b=>b.position.clone()),joints,scale,count:cells.size,ymin,ymax}
 }
 
 export function reconstruct(views,rigs,pins={},blend=.56){

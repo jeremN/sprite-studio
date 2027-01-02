@@ -113,3 +113,34 @@ export function layers(surface){
  }
  return rows
 }
+
+// Give articulated pieces a small overlap inside the captured hull. Only
+// six-sided interior cells qualify. All proposals use the original volume,
+// so a reconstructed seam can never grow into the next one.
+export function overlaps({cells,id},group){
+ const shells=new Map(),extra=[]
+ const axes=[[1,0,0],[0,1,0],[0,0,1]]
+ for(const v of cells.values()){
+  const {x,y,z}=v,own=group(v.bone)
+  const sides=axes.flatMap(([a,b,c])=>[cells.get(id(x+a,y+b,z+c)),cells.get(id(x-a,y-b,z-c))])
+  if(sides.some(q=>!q)||sides.every(q=>group(q.bone)===own))continue
+  const donors=new Map()
+  for(const q of sides){
+   const limb=group(q.bone)
+   if(limb===own||q.part===1||q.ink===undefined)continue
+   if(!donors.has(limb))donors.set(limb,[])
+   donors.get(limb).push(q)
+  }
+  for(const [limb,near] of donors){
+   const donor=near.sort((a,b)=>Math.abs(a.y-y)-Math.abs(b.y-y)||a.distance-b.distance)[0]
+   if(near.length===1){
+    const support=axes.flatMap(([a,b,c])=>[-1,1].map(s=>cells.get(id(donor.x+a*s,donor.y+b*s,donor.z+c*s))))
+    if(support.filter(q=>q?.part===donor.part).length<4)continue
+   }
+   const layer={x,y,z,bone:donor.bone,ink:donor.ink,part:donor.part,inferred:true}
+   extra.push(layer)
+   shells.set(id(x,y,z)*32+limb,layer)
+  }
+ }
+ return {extra,shells}
+}

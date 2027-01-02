@@ -9,6 +9,7 @@
 3. Clique sur **Générer 8 vues · IA locale**. Ajuste les profils, retouche le dos et vérifie les diagonales.
 4. Clique sur **Appliquer et animer en 3D**. Choisis un mouvement et fais glisser la scène pour l’inspecter. Enregistre le projet pour conserver les retouches.
 5. Choisis **Segmentation** dans le menu d’affichage 3D pour inspecter les parties du corps. Les ajouts en rose correspondent aux pixels masqués estimés. Exporte les couches visibles et reconstruites en deux planches PNG. Le [guide](sprite/LISEZ-MOI.md) détaille leur ordre.
+6. Passe de **Anatomie** à **Vêtements** pour vérifier les sept couches, réaffecter une couleur et exporter une pièce de la tenue animée.
 
 Pour comparer les personnages, ouvre [Rotation.html](sprite/Rotation.html) après téléchargement. [Clairiere.html](sprite/Clairiere.html) permet de les jouer avec les flèches ou ZQSD. Les deux démonstrations sont autonomes.
 
